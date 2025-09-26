@@ -5,6 +5,7 @@
 #include <debounce.h>
 #include <stdio.h>
 #include <uart.h>
+#include <shell.h>
 
 #include "stm32f4xx_ll_bus.h"
 #include "stm32f4xx_ll_gpio.h"
@@ -74,17 +75,18 @@ bool btn_get_ext(uint8_t id) {
     return !HAL_GPIO_ReadPin(BTN_GPIO_PORT, BTN_GPIO);
 }
 
-void on_uart_data(uint32_t cnt) {
-    while (UART_avail(&uartd)) {
-        char c = UART_read(&uartd);
-        UART_putc(&uartd, c);
-    }
-}
+// void on_uart_data(uint32_t cnt) {
+//     while (UART_avail(&uartd)) {
+//         char c = UART_read(&uartd);
+//         UART_putc(&uartd, c);
+//     }
+// }
 
 int main(void) {
     config();
 
-    UART_init(&uartd, &huart, UART_MODE_IRQ, on_uart_data);
+    UART_init(&uartd, &huart, UART_MODE_IRQ, NULL);
+    shell_init(&uartd);
 
     STimer_init(&stimer_switch_state, 1000);
     STimer_init(&stimer_blink_green, 100);
@@ -97,6 +99,7 @@ int main(void) {
         Debounce_analyze(&btn_debounce);
         Debounce_run(&btn_debounce);
         UART_update(&uartd);
+        shell_update();
 
         if (STimer_update(&stimer_switch_state) == 0)
             sys_transition();
