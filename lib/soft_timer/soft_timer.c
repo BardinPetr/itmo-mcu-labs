@@ -7,7 +7,7 @@ void STimer_init(SoftTimer *self, uint32_t period) {
 }
 
 bool STimer_update(SoftTimer *self) {
-    time_t ts = millis();
+    ts_t ts = millis();
     if ((ts - self->lastCallTime) >= self->period) {
         self->lastCallTime = ts;
         return 0;

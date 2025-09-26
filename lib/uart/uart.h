@@ -37,6 +37,8 @@ void UART_write(UART_Driver *self, const char *str);
 
 uint8_t UART_read(UART_Driver *self);
 
+uint8_t UART_read_blocking(UART_Driver *self);
+
 uint32_t UART_avail(UART_Driver *self);
 
 #endif //UART_H

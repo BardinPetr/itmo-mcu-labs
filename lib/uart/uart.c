@@ -101,6 +101,11 @@ uint8_t UART_read(UART_Driver *self) {
     return 0;
 }
 
+uint8_t UART_read_blocking(UART_Driver *self) {
+    while (!UART_avail(self));
+    return UART_read(self);
+}
+
 // irq
 
 void UART_IRQHandler(UART_Driver *self) {

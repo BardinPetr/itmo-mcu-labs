@@ -2,6 +2,7 @@
 #define DEBOUNCE_H
 
 #define DEBOUNCE_BTN_MAX 32
+#define DEBOUNCE_BTN_UNDEF 255
 
 #include <stdint.h>
 #include <stdbool.h>
@@ -22,6 +23,7 @@ typedef struct {
     uint32_t last_state;
     uint32_t current_state;
     uint32_t last_debounce_time;
+    bool invert;
 } DebounceButton;
 
 typedef struct {
@@ -35,7 +37,7 @@ typedef struct {
 
 void Debounce_init(Debounce *self, DebounceCallback callback, DebounceBtnStateSource src, uint32_t debounce_delay);
 
-void Debounce_connect(Debounce *self, uint8_t btn_id, GPIO_TypeDef *port, uint16_t pin);
+void Debounce_connect(Debounce *self, uint8_t btn_id, GPIO_TypeDef *port, uint16_t pin, bool invert);
 
 void Debounce_connect_ext(Debounce *self, uint8_t btn_id);
 

@@ -63,15 +63,15 @@ void sys_transition() {
             sys_state = ST_RED;
             break;
     }
-    printf("Hello\r\n");
 }
 
 void btn_handler(uint8_t id, ButtonTransition dir) {
     if (dir != B_PRESS) return;
+    printf("BTN%d pressed\n", id);
 }
 
 bool btn_get_ext(uint8_t id) {
-    return false;
+    return !HAL_GPIO_ReadPin(BTN_GPIO_PORT, BTN_GPIO);
 }
 
 void on_uart_data(uint32_t cnt) {
@@ -90,7 +90,8 @@ int main(void) {
     STimer_init(&stimer_blink_green, 100);
 
     Debounce_init(&btn_debounce, btn_handler, btn_get_ext, 50);
-    Debounce_connect(&btn_debounce, 0, BTN_GPIO_PORT, BTN_GPIO);
+    Debounce_connect(&btn_debounce, 0, BTN_GPIO_PORT, BTN_GPIO, true);
+    // Debounce_connect_ext(&btn_debounce, 0);
 
     while (1) {
         Debounce_analyze(&btn_debounce);
