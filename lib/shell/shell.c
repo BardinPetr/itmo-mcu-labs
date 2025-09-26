@@ -17,6 +17,7 @@ static void sh_putc(char ch) {
 static ShellCommand sh_commands[SHELL_MAX_COMMANDS];
 static uint8_t sh_commands_cnt = 0;
 
+static char sh_args[SHELL_MAX_ARGS][SHELL_MAX_ARG_LEN];
 static char sh_line[SHELL_MAX_LINE_LENGTH];
 static uint16_t sh_line_pos = 0;
 static bool sh_first_run = true;
@@ -28,14 +29,14 @@ void shell_init(UART_Driver *uart) {
     sh_write("\r\nShell ready.\r\n");
 }
 
-uint8_t shell_register(const char *prefix, const char *format, ShellCmdHandler handler, uint8_t num_params) {
+uint8_t shell_register(const char *prefix, uint8_t argc, ShellCmdHandler handler) {
     if (sh_commands_cnt >= SHELL_MAX_COMMANDS || handler == NULL) return -1;
 
     ShellCommand *cmd = &sh_commands[sh_commands_cnt++];
-    cmd->prefix = prefix;
-    cmd->format = format;
+    strcpy(cmd->prefix, prefix);
+    cmd->prefix_len = strlen(cmd->prefix);
     cmd->handler = handler;
-    cmd->num_params = num_params;
+    cmd->argc = argc;
     return 0;
 }
 
@@ -75,7 +76,32 @@ void shell_update(void) {
     }
 }
 
-static void shell_exec(void) {
-    printf("<%s>\n", sh_line);
+static void err() {
+    sh_write("Command error\n\n");
+}
 
+int parse_line(const char *sh_line, char args[SHELL_MAX_ARGS][SHELL_MAX_ARG_LEN]) {
+    int arg_count = 0;
+    char input[SHELL_MAX_LINE_LENGTH];
+    strcpy(input, sh_line);
+    char *token = strtok(input, " ");
+    while (token != NULL && arg_count < SHELL_MAX_ARGS) {
+        strcpy(args[arg_count++], token);
+        token = strtok(NULL, " ");
+    }
+    return arg_count;
+}
+
+static void shell_exec(void) {
+    char *argv_ptr[SHELL_MAX_ARGS];
+    for (uint8_t i = 0; i < sh_commands_cnt; i++) {
+        ShellCommand *cmd = &sh_commands[i];
+        if (strncmp(sh_line, cmd->prefix, cmd->prefix_len) == 0) {
+            uint8_t argc = parse_line(sh_line + cmd->prefix_len, sh_args);
+            for (int k = 0; k < argc; k++) argv_ptr[k] = sh_args[k];
+            cmd->handler(argc, argv_ptr);
+            return;
+        }
+    }
+    err();
 }

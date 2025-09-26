@@ -82,11 +82,22 @@ bool btn_get_ext(uint8_t id) {
 //     }
 // }
 
+void check(uint8_t argc, char *argv[]) {
+    printf("*%d\n", argc);
+    for (int j = 0; j < argc; j++) {
+        printf("<%s>\n", argv[j]);
+    }
+}
+
 int main(void) {
     config();
 
     UART_init(&uartd, &huart, UART_MODE_IRQ, NULL);
     shell_init(&uartd);
+    shell_register("?", 0, check);
+    shell_register("set mode", 0, check);
+    shell_register("set timeout", 0, check);
+    shell_register("set interrupts", 0, check);
 
     STimer_init(&stimer_switch_state, 1000);
     STimer_init(&stimer_blink_green, 100);
