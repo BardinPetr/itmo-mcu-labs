@@ -2,8 +2,7 @@
 #define UART_H
 
 #define MAX_UART_INSTANCES 8
-#define UART_RX_BUFFER_SIZE 256
-#define UART_TX_BUFFER_SIZE 256
+#define UART_BUFFER_SIZE 256
 
 #include "stm32f4xx_hal.h"
 #include <cbuffer.h>
@@ -16,15 +15,18 @@ typedef struct {
     UART_HandleTypeDef *huart;
     UART_Mode mode;
 
-    uint8_t rx_mem[UART_RX_BUFFER_SIZE];
-    uint8_t tx_mem[UART_TX_BUFFER_SIZE];
+    uint8_t rx_mem[UART_BUFFER_SIZE];
+    uint8_t tx_mem[UART_BUFFER_SIZE];
     CircularBuffer rx_buf;
     CircularBuffer tx_buf;
+    uint8_t tmp_buf[2];
 
     UARTCallback receive_callback;
 } UART_Driver;
 
 void UART_init(UART_Driver *self, UART_HandleTypeDef *huart, UART_Mode mode, UARTCallback cb);
+
+void UART_mode(UART_Driver *self, UART_Mode mode);
 
 void UART_update(UART_Driver *self);
 

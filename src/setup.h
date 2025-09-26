@@ -58,6 +58,9 @@ void UART_Init(void) {
 
     __HAL_RCC_USART2_CLK_ENABLE();
     while (HAL_UART_Init(&huart) != HAL_OK);
+
+    HAL_NVIC_SetPriority(USART2_IRQn, 0, 0);
+    HAL_NVIC_EnableIRQ(USART2_IRQn);
 }
 
 void USART2_IRQHandler(void) {

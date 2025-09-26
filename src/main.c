@@ -82,7 +82,7 @@ void on_uart_data(uint32_t cnt) {
 int main(void) {
     config();
 
-    UART_init(&uartd, &huart, UART_MODE_POLLING, on_uart_data);
+    UART_init(&uartd, &huart, UART_MODE_IRQ, on_uart_data);
 
     STimer_init(&stimer_switch_state, 1000);
     STimer_init(&stimer_blink_green, 100);
