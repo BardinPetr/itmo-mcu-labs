@@ -1,11 +1,11 @@
 #include <stdbool.h>
 
-#include <gpio.h>
 #include <soft_timer.h>
 #include <debounce.h>
 #include <stdio.h>
 #include <uart.h>
 #include <shell.h>
+#include <keyboard.h>
 
 #include "stm32f4xx_ll_bus.h"
 #include "stm32f4xx_ll_gpio.h"
@@ -14,6 +14,7 @@
 #include "stm32f4xx_ll_utils.h"
 
 #include "setup.h"
+#include "io.h"
 
 typedef enum { ST_RED, ST_GREEN, ST_B_GREEN, ST_YELLOW } SysState;
 
@@ -30,21 +31,21 @@ UART_Driver uartd;
 void sys_run() {
     switch (sys_state) {
         case ST_RED:
-            LED_set(1, 0, 0);
+            leds(1, 0, 0);
             break;
 
         case ST_GREEN:
-            LED_set(0, 1, 0);
+            leds(0, 1, 0);
             break;
 
         case ST_B_GREEN:
-            LED_set(0, b_green_state, 0);
+            leds(0, b_green_state, 0);
             if (STimer_update(&stimer_blink_green) == 0)
                 b_green_state = !b_green_state;
             break;
 
         case ST_YELLOW:
-            LED_set(1, 1, 0);
+            leds(1, 1, 0);
             break;
     }
 }
@@ -69,10 +70,11 @@ void sys_transition() {
 void btn_handler(uint8_t id, ButtonTransition dir) {
     if (dir != B_PRESS) return;
     printf("BTN%d pressed\n", id);
+    // printf("BTN%d %s\n", id, dir == B_PRESS ? "Pressed" : "Released");
 }
 
 bool btn_get_ext(uint8_t id) {
-    return !HAL_GPIO_ReadPin(BTN_GPIO_PORT, BTN_GPIO);
+    return kb_get(id);
 }
 
 // void on_uart_data(uint32_t cnt) {
@@ -103,14 +105,26 @@ int main(void) {
     STimer_init(&stimer_blink_green, 100);
 
     Debounce_init(&btn_debounce, btn_handler, btn_get_ext, 50);
-    Debounce_connect(&btn_debounce, 0, BTN_GPIO_PORT, BTN_GPIO, true);
-    // Debounce_connect_ext(&btn_debounce, 0);
+    Debounce_connect(&btn_debounce, 17, BTN_GPIO_PORT, BTN_GPIO, true);
+    for (int i = 0; i < 12; i++)
+        Debounce_connect_ext(&btn_debounce, i);
+
+    // int32_t base[] = {16, 18, 20, 21, 24, 27, 30};
+    // for (int oct = 0; oct < 9; oct++) {
+    //     for (int note = 0; note < 7; note++) {
+    //         buzzer(base[note] << oct);
+    //         HAL_Delay(500);
+    //         buzzer(0);
+    //         HAL_Delay(100);
+    //     }
+    // }
 
     while (1) {
         Debounce_analyze(&btn_debounce);
         Debounce_run(&btn_debounce);
         UART_update(&uartd);
         shell_update();
+        keyboard_update();
 
         if (STimer_update(&stimer_switch_state) == 0)
             sys_transition();
