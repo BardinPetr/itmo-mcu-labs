@@ -1,14 +1,27 @@
 #include "uart.h"
 
+#include <stdio.h>
 #include <string.h>
+
+// for irq to find driver
 
 static UART_Driver *uart_drivers[MAX_UART_INSTANCES];
 static uint8_t uart_driver_count = 0;
+
+static UART_Driver *get_by_uart(UART_HandleTypeDef *huart) {
+    for (uint8_t i = 0; i < uart_driver_count; i++)
+        if (uart_drivers[i]->huart == huart)
+            return uart_drivers[i];
+    return NULL;
+}
+
+// setup
 
 void UART_init(UART_Driver *self, UART_HandleTypeDef *huart, UART_Mode mode, UARTCallback cb) {
     self->huart = huart;
     self->mode = mode;
     self->receive_callback = cb;
+    self->tx_busy = 0;
 
     CB_init(&self->rx_buf, self->rx_mem, UART_BUFFER_SIZE);
     CB_init(&self->tx_buf, self->tx_mem, UART_BUFFER_SIZE);
@@ -19,14 +32,17 @@ void UART_init(UART_Driver *self, UART_HandleTypeDef *huart, UART_Mode mode, UAR
     UART_mode(self, mode);
 }
 
+// for irq
+
 static void schedule_rx(UART_Driver *self) {
     HAL_UART_Receive_IT(self->huart, &self->tmp_buf[0], 1);
 }
 
 static void schedule_tx(UART_Driver *self) {
-    if (CB_empty(&self->tx_buf)) return;
+    if (CB_empty(&self->tx_buf) || self->tx_busy) return;
     CB_pop(&self->tx_buf, &self->tmp_buf[1]);
     HAL_UART_Transmit_IT(self->huart, &self->tmp_buf[1], 1);
+    self->tx_busy = 1;
 }
 
 void UART_mode(UART_Driver *self, UART_Mode mode) {
@@ -38,6 +54,8 @@ void UART_mode(UART_Driver *self, UART_Mode mode) {
         __HAL_UART_DISABLE_IT(self->huart, UART_IT_TC);
     }
 }
+
+// pooling
 
 void UART_update(UART_Driver *self) {
     if (self->mode == UART_MODE_POLLING) {
@@ -60,7 +78,7 @@ void UART_update(UART_Driver *self) {
 }
 
 
-// WRITE PART
+// write part
 
 void UART_write(UART_Driver *self, const char *str) {
     while (*str) UART_putc(self, *str++);
@@ -71,7 +89,7 @@ void UART_putc(UART_Driver *self, char c) {
     schedule_tx(self);
 }
 
-// READ PART
+// read part
 
 uint32_t UART_avail(UART_Driver *self) {
     return CB_avail(&self->rx_buf);
@@ -83,15 +101,10 @@ uint8_t UART_read(UART_Driver *self) {
     return 0;
 }
 
+// irq
+
 void UART_IRQHandler(UART_Driver *self) {
     HAL_UART_IRQHandler(self->huart);
-}
-
-static UART_Driver *get_by_uart(UART_HandleTypeDef *huart) {
-    for (uint8_t i = 0; i < uart_driver_count; i++)
-        if (uart_drivers[i]->huart == huart)
-            return uart_drivers[i];
-    return NULL;
 }
 
 void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart) {
@@ -104,6 +117,13 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart) {
 void HAL_UART_TxCpltCallback(UART_HandleTypeDef *huart) {
     UART_Driver *drv = get_by_uart(huart);
     if (drv == NULL) return;
+    drv->tx_busy = 0;
     schedule_tx(drv);
 }
 
+// for printf
+
+int _write(int file, char *ptr, int len) {
+    for (uint32_t i = 0; i < len; i++) UART_putc(uart_drivers[0], *ptr++);
+    return len;
+}

@@ -3,6 +3,7 @@
 #include <gpio.h>
 #include <soft_timer.h>
 #include <debounce.h>
+#include <stdio.h>
 #include <uart.h>
 
 #include "stm32f4xx_ll_bus.h"
@@ -62,6 +63,7 @@ void sys_transition() {
             sys_state = ST_RED;
             break;
     }
+    printf("Hello\r\n");
 }
 
 void btn_handler(uint8_t id, ButtonTransition dir) {

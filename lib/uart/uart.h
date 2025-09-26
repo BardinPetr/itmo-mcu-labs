@@ -20,6 +20,7 @@ typedef struct {
     CircularBuffer rx_buf;
     CircularBuffer tx_buf;
     uint8_t tmp_buf[2];
+    bool tx_busy;
 
     UARTCallback receive_callback;
 } UART_Driver;
