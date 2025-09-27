@@ -117,7 +117,6 @@ int main(void) {
 
     int a = 0;
     int b = 0;
-    float q = 0;
     while (true) {
         screen_fill(0);
         screen_rect(a, b, a, b / 2, 1);
