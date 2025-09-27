@@ -25,9 +25,29 @@ void buzzer(uint32_t freq) {
 }
 
 HAL_StatusTypeDef pcf_write(uint8_t data) {
-    return HAL_I2C_Master_Transmit(&PCF8574_I2C_HANDLE, PCF8574_ADDRESS, &data, 1, 100);
+    return HAL_I2C_Master_Transmit(&hi2c, PCF8574_ADDRESS, &data, 1, 100);
 }
 
 HAL_StatusTypeDef pcf_read(uint8_t *data) {
-    return HAL_I2C_Master_Receive(&PCF8574_I2C_HANDLE, PCF8574_ADDRESS, data, 1, 100);
+    return HAL_I2C_Master_Receive(&hi2c, PCF8574_ADDRESS, data, 1, 100);
+}
+
+HAL_StatusTypeDef i2c_write(uint8_t addr, uint8_t *data, uint16_t size) {
+    return HAL_I2C_Master_Transmit(&hi2c, addr, data, size, 100);
+}
+
+HAL_StatusTypeDef i2c_read(uint8_t addr, uint8_t *data, uint16_t size) {
+    return HAL_I2C_Master_Receive(&hi2c, addr, data, size, 100);
+}
+
+void DMA1_Stream6_IRQHandler(void) {
+    HAL_DMA_IRQHandler(&hi2c);
+}
+
+void I2C1_EV_IRQHandler(void) {
+    HAL_I2C_EV_IRQHandler(&hi2c);
+}
+
+void I2C1_ER_IRQHandler(void) {
+    HAL_I2C_ER_IRQHandler(&hi2c);
 }

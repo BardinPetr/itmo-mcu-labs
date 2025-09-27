@@ -1,16 +1,19 @@
 #ifndef IO_H
 #define IO_H
 
-#define LED_GPIO_PORT   GPIOA
-#define LED_GPIO_R      LL_GPIO_PIN_7
-#define LED_GPIO_G      LL_GPIO_PIN_5
-#define LED_GPIO_B      LL_GPIO_PIN_6
+#define LED_GPIO_PORT       GPIOA
+#define LED_GPIO_R          LL_GPIO_PIN_7
+#define LED_GPIO_G          LL_GPIO_PIN_5
+#define LED_GPIO_B          LL_GPIO_PIN_6
 
-#define BTN_GPIO_PORT   GPIOC
-#define BTN_GPIO        LL_GPIO_PIN_13
+#define BTN_GPIO_PORT       GPIOC
+#define BTN_GPIO            LL_GPIO_PIN_13
 
-#define PCF8574_I2C_HANDLE  hi2c
-#define PCF8574_ADDRESS     0x40
+#define PCF8574_ADDRESS     (0x20 << 1)
+
+#define SSD1306_I2C_ADDR    (0x3C << 1)
+#define I2C_TX_DMA_STREAM   DMA1_Stream6
+#define I2C_TX_DMA_CHANNEL  DMA_CHANNEL_1
 
 #include <stdbool.h>
 #include <stdio.h>
@@ -24,5 +27,9 @@ void buzzer(uint32_t freq);
 HAL_StatusTypeDef pcf_write(uint8_t data);
 
 HAL_StatusTypeDef pcf_read(uint8_t *data);
+
+HAL_StatusTypeDef i2c_read(uint8_t addr, uint8_t *data, uint16_t size);
+
+HAL_StatusTypeDef i2c_write(uint8_t addr, uint8_t *data, uint16_t size);
 
 #endif

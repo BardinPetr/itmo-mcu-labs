@@ -11,6 +11,7 @@
 UART_HandleTypeDef huart;
 TIM_HandleTypeDef htim5;
 I2C_HandleTypeDef hi2c;
+DMA_HandleTypeDef hi2c_dma_tx;
 
 void Error_Handler(void) {
     __disable_irq();
@@ -137,9 +138,10 @@ void Configure_TIM(void) {
 
 void Configure_I2C(void) {
     __HAL_RCC_I2C1_CLK_ENABLE();
+    __HAL_RCC_DMA1_CLK_ENABLE();
 
     hi2c.Instance = I2C1;
-    hi2c.Init.ClockSpeed = 100000;
+    hi2c.Init.ClockSpeed = 400000;
     hi2c.Init.DutyCycle = I2C_DUTYCYCLE_2;
     hi2c.Init.OwnAddress1 = 0;
     hi2c.Init.AddressingMode = I2C_ADDRESSINGMODE_7BIT;
@@ -150,6 +152,28 @@ void Configure_I2C(void) {
     if (HAL_I2C_Init(&hi2c) != HAL_OK) Error_Handler();
 }
 
+void Configure_I2C_DMA(void) {
+    hi2c_dma_tx.Instance = I2C_TX_DMA_STREAM;
+    hi2c_dma_tx.Init.Channel = I2C_TX_DMA_CHANNEL;
+    hi2c_dma_tx.Init.Direction = DMA_MEMORY_TO_PERIPH;
+    hi2c_dma_tx.Init.PeriphInc = DMA_PINC_DISABLE;
+    hi2c_dma_tx.Init.MemInc = DMA_MINC_ENABLE;
+    hi2c_dma_tx.Init.PeriphDataAlignment = DMA_PDATAALIGN_BYTE;
+    hi2c_dma_tx.Init.MemDataAlignment = DMA_MDATAALIGN_BYTE;
+    hi2c_dma_tx.Init.Mode = DMA_NORMAL;
+    hi2c_dma_tx.Init.Priority = DMA_PRIORITY_LOW; // Adjust priority as needed
+    hi2c_dma_tx.Init.FIFOMode = DMA_FIFOMODE_DISABLE; // Direct mode often sufficient for I2C
+    if (HAL_DMA_Init(&hi2c_dma_tx) != HAL_OK) Error_Handler();
+
+    __HAL_LINKDMA(&hi2c, hdmatx, hi2c_dma_tx);
+
+    // Configure DMA interrupt (if you want to know when DMA completes)
+    // Note: The example SSD1306 will block with HAL_DMA_STATE_BUSY check.
+    HAL_NVIC_SetPriority(DMA1_Stream6_IRQn, 0, 0);
+    HAL_NVIC_EnableIRQ(DMA1_Stream6_IRQn);
+
+}
+
 void config() {
     HAL_Init();
 
@@ -157,5 +181,6 @@ void config() {
     Configure_GPIO();
     Configure_TIM();
     Configure_I2C();
+    Configure_I2C_DMA();
     UART_Init();
 }

@@ -9,4 +9,8 @@ inline ts_t millis(void) {
     return HAL_GetTick();
 }
 
+inline void sleep(uint32_t millis) {
+    HAL_Delay(millis);
+}
+
 #endif //TIME_H

@@ -1,4 +1,6 @@
 #include <stdbool.h>
+#include <stdlib.h>
+#include <math.h>
 
 #include <soft_timer.h>
 #include <debounce.h>
@@ -6,6 +8,8 @@
 #include <uart.h>
 #include <shell.h>
 #include <keyboard.h>
+#include <ssd1306.h>
+#include <time.h>
 
 #include "stm32f4xx_ll_bus.h"
 #include "stm32f4xx_ll_gpio.h"
@@ -109,6 +113,34 @@ int main(void) {
     for (int i = 0; i < 12; i++)
         Debounce_connect_ext(&btn_debounce, i);
 
+    screen_init();
+
+    int a = 0;
+    int b = 0;
+    float q = 0;
+    while (true) {
+        screen_fill(0);
+        screen_rect(a, b, a, b / 2, 1);
+        screen_draw_circle_float(a, b, a, 1);
+        screen_write();
+        sleep(100);
+
+        a += 1;
+        b += 1;
+        a = a % SSD1306_WIDTH;
+        b = b % SSD1306_HEIGHT;
+    }
+
+
+    while (true);
+
+    // HAL_Delay(1000);
+    // SSD1306_DrawPixel(10, 10, SSD1306_COLOR_WHITE);
+    // SSD1306_DrawPixel(11, 10, SSD1306_COLOR_WHITE);
+    // SSD1306_DrawPixel(10, 11, SSD1306_COLOR_WHITE);
+    // SSD1306_DrawPixel(11, 11, SSD1306_COLOR_WHITE);
+
+
     // int32_t base[] = {16, 18, 20, 21, 24, 27, 30};
     // for (int oct = 0; oct < 9; oct++) {
     //     for (int note = 0; note < 7; note++) {
@@ -124,7 +156,7 @@ int main(void) {
         Debounce_run(&btn_debounce);
         UART_update(&uartd);
         shell_update();
-        keyboard_update();
+        // keyboard_update();
 
         if (STimer_update(&stimer_switch_state) == 0)
             sys_transition();
