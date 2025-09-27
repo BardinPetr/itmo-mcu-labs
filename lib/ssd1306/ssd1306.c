@@ -1,5 +1,6 @@
 #include "ssd1306.h"
 
+#include <font.h>
 #include <io.h>
 #include <math.h>
 #include <string.h>
@@ -8,8 +9,16 @@
 uint8_t buff_draw[SSD1306_SIZE];
 uint8_t buff_display[SSD1306_SIZE + 1];
 
-volatile uint8_t s_dma_tc = 1;
+static FontDef *fonts[] = {
+    [F7] = &Font_7x10,
+    [F11] = &Font_11x18,
+    [F16] = &Font_16x26,
+};
 
+uint8_t txt_pos_x = 0;
+uint8_t txt_pos_y = 0;
+
+volatile uint8_t s_dma_tc = 1;
 extern I2C_HandleTypeDef hi2c;
 
 static void s_cmd(uint8_t cmd) {
@@ -89,7 +98,7 @@ void screen_put(uint8_t x, uint8_t y, bool color) {
     if (x >= SSD1306_WIDTH || y >= SSD1306_HEIGHT) return;
     uint8_t *p = &buff_draw[x + (y / 8) * SSD1306_WIDTH];
     uint8_t bit = (1 << (y % 8));
-    if (color)
+    if (color != 0)
         *p |= bit;
     else
         *p &= ~bit;
@@ -145,4 +154,27 @@ void screen_draw_circle_float(uint8_t xc, uint8_t yc, uint8_t r, bool color) {
         prev_x = cur_x;
         prev_y = cur_y;
     }
+}
+
+bool screen_put_char(char ch, bool color, FontType font) {
+    FontDef *f = fonts[font];
+    if (SSD1306_WIDTH <= (txt_pos_x + f->FontWidth) || SSD1306_HEIGHT <= (txt_pos_y + f->FontHeight))
+        return false;
+
+    for (uint16_t i = 0; i < f->FontHeight; i++) {
+        uint16_t b = f->data[(ch - 32) * f->FontHeight + i];
+        for (uint16_t j = 0; j < f->FontWidth; j++)
+            screen_put(txt_pos_x + j, (txt_pos_y + i), (b << j) & 0x8000 ? color : !color);
+    }
+    txt_pos_x += f->FontWidth;
+    return true;
+}
+
+void screen_put_str(const char *str, bool color, FontType font) {
+    while (*str && screen_put_char(*str, color, font)) str++;
+}
+
+void screen_cursor(uint8_t x, uint8_t y) {
+    txt_pos_x = x;
+    txt_pos_y = y;
 }

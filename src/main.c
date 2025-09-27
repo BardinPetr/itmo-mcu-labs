@@ -115,47 +115,13 @@ int main(void) {
 
     screen_init();
 
-    int a = 0;
-    int b = 0;
-    while (true) {
-        screen_fill(0);
-        screen_rect(a, b, a, b / 2, 1);
-        screen_draw_circle_float(a, b, a, 1);
-        screen_write();
-        sleep(100);
-
-        a += 1;
-        b += 1;
-        a = a % SSD1306_WIDTH;
-        b = b % SSD1306_HEIGHT;
-    }
-
-
-    while (true);
-
-    // HAL_Delay(1000);
-    // SSD1306_DrawPixel(10, 10, SSD1306_COLOR_WHITE);
-    // SSD1306_DrawPixel(11, 10, SSD1306_COLOR_WHITE);
-    // SSD1306_DrawPixel(10, 11, SSD1306_COLOR_WHITE);
-    // SSD1306_DrawPixel(11, 11, SSD1306_COLOR_WHITE);
-
-
-    // int32_t base[] = {16, 18, 20, 21, 24, 27, 30};
-    // for (int oct = 0; oct < 9; oct++) {
-    //     for (int note = 0; note < 7; note++) {
-    //         buzzer(base[note] << oct);
-    //         HAL_Delay(500);
-    //         buzzer(0);
-    //         HAL_Delay(100);
-    //     }
-    // }
-
     while (1) {
         Debounce_analyze(&btn_debounce);
         Debounce_run(&btn_debounce);
         UART_update(&uartd);
         shell_update();
         // keyboard_update();
+        // screen_write();
 
         if (STimer_update(&stimer_switch_state) == 0)
             sys_transition();
