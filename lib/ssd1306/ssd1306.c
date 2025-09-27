@@ -6,11 +6,9 @@
 #include <stdlib.h>
 
 uint8_t buff_draw[SSD1306_SIZE];
-uint8_t buff_display[1 + SSD1306_SIZE];
+uint8_t buff_display[SSD1306_SIZE + 1];
 
 volatile uint8_t s_dma_tc = 1;
-uint8_t s_i2c_dma_buffer[1 + SSD1306_WIDTH];
-
 
 extern I2C_HandleTypeDef hi2c;
 
@@ -34,9 +32,9 @@ static void screen_wait_dma(void) {
 void screen_init() {
     s_cmd(0xAE); // Display OFF
     s_cmd(0x20); // Set Memory Addressing Mode
-    s_cmd(0x00); // 00b = Horizontal Addressing Mode
-    s_cmd(0xB0); // Set Start Page Address (for Page Addressing Mode, but good to set)
-    s_cmd(0xC8); // Set COM Output Scan Direction (remap)
+    s_cmd(0x00); // 00b = Horizontal Addressing Mode (Recommended for easiest updates)
+    s_cmd(0xB0); // Set Start Page Address (not strictly needed for Horizontal addressing but common)
+    s_cmd(0xC8); // Set COM Output Scan Direction (remap) - For vertical flip display
     s_cmd(0x00); // Set Low Column Address
     s_cmd(0x10); // Set High Column Address
     s_cmd(0x40); // Set Start Line Address
@@ -52,32 +50,20 @@ void screen_init() {
     s_cmd(0xD5); // Set Display Clock Divide Ratio / Oscillator Frequency
     s_cmd(0xF0); // Default D=0, F=8
     s_cmd(0xD9); // Set Pre-charge Period
-    s_cmd(0x22);
+    s_cmd(0x22); // Default
     s_cmd(0xDA); // Set COM Pins Hardware Configuration
-    s_cmd(0x12); // For 128x64 display
+    s_cmd(0x12); // For 128x64 display (alt COM pin config)
     s_cmd(0xDB); // Set VCOMH Deselect Level
-    s_cmd(0x20); // 0.77 * VCC
+    s_cmd(0x20); // 0.77 * VCC (Default)
     s_cmd(0x8D); // Charge Pump Setting
     s_cmd(0x14); // Enable charge pump
     s_cmd(0xAF); // Display ON
 
-    screen_fill(0);
     memset(buff_draw, 0, SSD1306_SIZE);
-    memset(buff_display, 0xaa, SSD1306_SIZE);
+    memset(buff_display, 0, sizeof(buff_display));
+    buff_display[0] = 0x40;
 
-    for (uint8_t i = 0; i < 8; i++) {
-        screen_wait_dma();
-
-        s_cmd(0xB0 + i); // Set current page address (0xB0 | page_number)
-        s_cmd(0x00); // Set low column address (0x00 - 0x0F)
-        s_cmd(0x10); // Set high column address (0x10 - 0x1F)
-
-        s_i2c_dma_buffer[0] = 0x40; // Control byte: Co = 0, D/C = 1 (data)
-        memcpy(&s_i2c_dma_buffer[1], &buff_display[SSD1306_WIDTH * i], SSD1306_WIDTH);
-        s_dma_tc = 0;
-        i2c_write_dma(SSD1306_I2C_ADDR, s_i2c_dma_buffer, 1 + SSD1306_WIDTH);
-    }
-
+    screen_write();
     screen_wait_dma();
 }
 
@@ -87,42 +73,16 @@ void screen_fill(bool color) {
 
 void screen_write(void) {
     if (!s_dma_tc) return;
+    s_cmd(0x21); // Command to set Column Address Range
+    s_cmd(0x00); // Start Column Address (COM0)
+    s_cmd(0x7F); // End Column Address (COM127)
+    s_cmd(0x22); // Command to set Page Address Range
+    s_cmd(0x00); // Start Page Address (Page 0)
+    s_cmd(0x07); // End Page Address (Page 7)
 
-    int16_t min_x = SSD1306_WIDTH;
-    int16_t max_x = -1;
-    int16_t min_page = 8;
-    int16_t max_page = -1;
-    for (uint16_t i = 0; i < SSD1306_SIZE; i++) {
-        if (buff_draw[i] != buff_display[i]) {
-            uint8_t x = i % SSD1306_WIDTH;
-            uint8_t page = i / SSD1306_WIDTH;
-            if (x < min_x) min_x = x;
-            if (x > max_x) max_x = x;
-            if (page < min_page) min_page = page;
-            if (page > max_page) max_page = page;
-        }
-    }
-
-    s_cmd(0x20);
-    s_cmd(0x00);
-
-    for (uint8_t page = min_page; page <= max_page; page++) {
-        screen_wait_dma();
-        s_cmd(0xB0 + page);
-        s_cmd(0x21);
-        s_cmd(min_x);
-        s_cmd(max_x);
-
-        uint16_t data_length = (max_x - min_x + 1);
-        s_i2c_dma_buffer[0] = 0x40;
-        memcpy(&s_i2c_dma_buffer[1], &buff_draw[page * SSD1306_WIDTH + min_x], data_length);
-
-        s_dma_tc = 0;
-        i2c_write_dma(SSD1306_I2C_ADDR, s_i2c_dma_buffer, 1 + data_length);
-    }
-    screen_wait_dma();
-
-    memcpy(buff_display, buff_draw, SSD1306_SIZE);
+    memcpy(&buff_display[1], buff_draw, SSD1306_SIZE);
+    s_dma_tc = 0;
+    i2c_write_dma(SSD1306_I2C_ADDR, buff_display, sizeof(buff_display));
 }
 
 void screen_put(uint8_t x, uint8_t y, bool color) {
