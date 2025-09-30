@@ -33,4 +33,8 @@ void screen_put_str(const char* str, bool color, FontType font);
 
 void screen_cursor(uint8_t x, uint8_t y);
 
+void screen_draw_begin(void);
+
+void screen_draw_end(void);
+
 #endif //SSD1306_H

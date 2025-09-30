@@ -99,7 +99,11 @@ static void shell_exec(void) {
         if (strncmp(sh_line, cmd->prefix, cmd->prefix_len) == 0) {
             uint8_t argc = parse_line(sh_line + cmd->prefix_len, sh_args);
             for (int k = 0; k < argc; k++) argv_ptr[k] = sh_args[k];
-            cmd->handler(argc, argv_ptr);
+            int8_t res = cmd->handler(argc, argv_ptr);
+            if (res != 0)
+                printf("\nCommand error. Return code: %d.\n", res);
+            else
+                printf("\nCommand success.\n");
             return;
         }
     }

@@ -10,7 +10,7 @@
 
 #include <uart.h>
 
-typedef void (*ShellCmdHandler)(uint8_t argc, char *argv[]);
+typedef uint8_t (*ShellCmdHandler)(uint8_t argc, char *argv[]);
 
 typedef struct {
     char prefix[SHELL_MAX_PREFIX];

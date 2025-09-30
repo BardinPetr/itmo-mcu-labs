@@ -178,3 +178,11 @@ void screen_cursor(uint8_t x, uint8_t y) {
     txt_pos_x = x;
     txt_pos_y = y;
 }
+
+void screen_draw_begin(void) {
+
+}
+
+void screen_draw_end(void) {
+
+}
