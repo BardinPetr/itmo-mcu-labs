@@ -12,7 +12,7 @@
 #define BTN_GPIO_PORT       GPIOC
 #define BTN_GPIO            LL_GPIO_PIN_13
 
-#define BTN_INTERNAL_ID          17
+#define BTN_INTERNAL_ID     17
 
 #define PCF8574_ADDRESS     (0x20 << 1)
 

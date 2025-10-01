@@ -10,6 +10,9 @@ typedef struct {
 } SoftTimer;
 
 void STimer_init(SoftTimer *self, uint32_t period);
+
 bool STimer_update(SoftTimer *self);
+
+void STimer_reset(SoftTimer *self);
 
 #endif // SOFT_TIMER_H

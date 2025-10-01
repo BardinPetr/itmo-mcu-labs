@@ -6,6 +6,10 @@
 #include "io.h"
 
 static bool kb_state[4][3] = {0};
+static uint8_t KB_DECODER[] = {
+    1, 9, 10, 11, 6, 7, 8, 3, 4, 5, 0, 2
+//  0  ------------------------- 9  *  #
+};
 
 void keyboard_update() {
     memset(kb_state, 0, sizeof(kb_state));
@@ -33,5 +37,6 @@ void keyboard_update() {
 }
 
 bool kb_get(int id) {
+    id = KB_DECODER[id];
     return kb_state[id / 3][id % 3];
 }

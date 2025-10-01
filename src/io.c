@@ -21,9 +21,9 @@ void buzzer(uint32_t freq) {
         return;
     }
 
-    uint32_t APB1_timer_freq = 2 * HAL_RCC_GetPCLK1Freq();
-    uint32_t period = APB1_timer_freq / freq;
-    // printf("freq: %d  period: %u\n", freq, period);
+    uint32_t APB1_freq = 2 * HAL_RCC_GetPCLK1Freq();
+    uint32_t period = APB1_freq / freq;
+    htim5.Instance->CNT = 0;
     htim5.Instance->ARR = period;
     htim5.Instance->CCR1 = period / 2;
 }
