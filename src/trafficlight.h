@@ -2,8 +2,6 @@
 #define TRAFFICLIGHT_H
 #include <stdbool.h>
 
-typedef enum { B_MOD_POLL, B_MOD_IRQ } BtnMode;
-
 typedef enum { ST_RED, ST_GREEN, ST_B_GREEN, ST_YELLOW } TlSysState;
 
 static const char *state_names[] = {

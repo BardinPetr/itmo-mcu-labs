@@ -69,6 +69,3 @@ void Debounce_analyze(Debounce *self) {
         }
     }
 }
-
-void Debounce_run(Debounce *self) {
-}

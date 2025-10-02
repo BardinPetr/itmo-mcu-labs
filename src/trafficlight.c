@@ -13,9 +13,9 @@ static ts_t switch_period_default = 2000;
 static ts_t switch_period_red = 2000;
 static SoftTimer stimer_switch_state;
 static SoftTimer stimer_blink_green;
-static uint8_t poll_mode = B_MOD_POLL;
 static bool btn_mode = 0;
 static bool running = false;
+extern UART_Driver uartd;
 
 void sys_run() {
     switch (sys_state) {
@@ -60,12 +60,12 @@ void sys_transition() {
 int8_t cmd_info(uint8_t argc, char *argv[]) {
     printf("Trafficlight State:\n");
     printf("STATE: %s\n", state_names[sys_state]);
-    printf("| PERIOD MS | RED PERIOD MS | BTN MODE | INT MODE |\n");
+    printf("| PERIOD MS | RED PERIOD MS | BTN MODE | UART MODE |\n");
     printf("| %-9lu | %-13lu | %-8d | %-8s |\n",
            switch_period_default,
            switch_period_red,
            btn_mode + 1,
-           poll_mode == B_MOD_IRQ ? "INT" : "POLL");
+           uartd.mode == UART_MODE_IRQ ? "INT" : "POLL");
     return 0;
 }
 
@@ -102,23 +102,6 @@ int8_t cmd_set_period(uint8_t argc, char *argv[]) {
     return 0;
 }
 
-int8_t cmd_set_irq(uint8_t argc, char *argv[]) {
-    if (argc != 1) goto err;
-
-    if (strcmp(argv[0], "on") == 0) {
-        poll_mode = B_MOD_IRQ;
-        return 0;
-    }
-    if (strcmp(argv[0], "off") == 0) {
-        poll_mode = B_MOD_POLL;
-        return 0;
-    }
-
-err:
-    printf("Usage: set interrupts on/off\n");
-    return -1;
-}
-
 void trafficlight_init() {
     STimer_init(&stimer_switch_state, 1000);
     STimer_init(&stimer_blink_green, 100);
@@ -126,7 +109,6 @@ void trafficlight_init() {
     shell_register("?", 0, cmd_info);
     shell_register("set mode", 1, cmd_set_btn_mode);
     shell_register("set timeout", 1, cmd_set_period);
-    shell_register("set interrupts", 1, cmd_set_irq);
 }
 
 void trafficlight_update() {

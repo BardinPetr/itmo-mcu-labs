@@ -21,6 +21,11 @@ bool CB_pop(CircularBuffer *cb, uint8_t *item) {
     return true;
 }
 
+uint8_t CB_peek(CircularBuffer *cb) {
+    if (CB_empty(cb)) return 0;
+    return cb->buffer[cb->tail];
+}
+
 uint32_t CB_avail(CircularBuffer *cb) {
     return (cb->head >= cb->tail) ? (cb->head - cb->tail) : (cb->size - cb->tail + cb->head);
 }

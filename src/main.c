@@ -23,12 +23,18 @@
 #include "tone.h"
 #include "trafficlight.h"
 
+SoftTimer st_i2c_timer;
 Debounce btn_debounce;
 UART_Driver uartd;
 
 bool btn_debug = 0;
 bool sys_tl = 0;
 bool sys_bzr = 0;
+bool sys_time = 0;
+
+bool need_kb() {
+    return btn_debug || sys_bzr;
+}
 
 void btn_handler(uint8_t id, ButtonTransition dir) {
     if (dir == B_PRESS && id == BTN_INTERNAL_ID) {
@@ -46,20 +52,6 @@ void btn_handler(uint8_t id, ButtonTransition dir) {
 
 bool btn_get_ext(uint8_t id) {
     return kb_get(id);
-}
-
-// void on_uart_data(uint32_t cnt) {
-//     while (UART_avail(&uartd)) {
-//         char c = UART_read(&uartd);
-//         UART_putc(&uartd, c);
-//     }
-// }
-
-void check(uint8_t argc, char *argv[]) {
-    printf("*%d\n", argc);
-    for (int j = 0; j < argc; j++) {
-        printf("<%s>\n", argv[j]);
-    }
 }
 
 int8_t cmd_sys(uint8_t argc, char *argv[]) {
@@ -82,12 +74,37 @@ err:
     return -1;
 }
 
+int8_t cmd_set_int(uint8_t argc, char *argv[]) {
+    if (argc != 1) goto err;
+
+    if (strcmp(argv[0], "on") == 0) {
+        UART_mode(&uartd, UART_MODE_IRQ);
+        return 0;
+    }
+    if (strcmp(argv[0], "off") == 0) {
+        UART_mode(&uartd, UART_MODE_POLLING);
+        return 0;
+    }
+
+err:
+    printf("Usage: set i on/off -- UART driver mode: interrupts(on) / polling(off)\n");
+    return -1;
+}
+
+int8_t cmd_measure(uint8_t argc, char *argv[]) {
+    sys_time = !sys_time;
+    return 0;
+}
+
 int main(void) {
     config();
 
-    UART_init(&uartd, &huart, UART_MODE_IRQ, NULL);
+    UART_init(&uartd, &huart, UART_MODE_POLLING, NULL);
+    // UART_init(&uartd, &huart, UART_MODE_POLLING, on_uart_data);
     shell_init(&uartd);
     shell_register("sys", 1, cmd_sys);
+    shell_register("set i", 1, cmd_set_int);
+    shell_register("measure", 0, cmd_measure);
 
     Debounce_init(&btn_debounce, btn_handler, btn_get_ext, 50);
     Debounce_connect(&btn_debounce, BTN_INTERNAL_ID, BTN_GPIO_PORT, BTN_GPIO, true);
@@ -95,14 +112,21 @@ int main(void) {
 
     // screen_init();
     buzzer_init();
+    buzzer_enable(sys_bzr);
     trafficlight_init();
+    trafficlight_enable(sys_tl);
 
+    ts_t ltime = millis();
     while (1) {
+        if (sys_time) {
+            printf("T%lu\n", millis() - ltime);
+            ltime = millis();
+        }
         Debounce_analyze(&btn_debounce);
-        Debounce_run(&btn_debounce);
         UART_update(&uartd);
         shell_update();
-        keyboard_update();
+        if (need_kb() != 0)
+            keyboard_update();
         // screen_write();
         buzzer_update();
         trafficlight_update();

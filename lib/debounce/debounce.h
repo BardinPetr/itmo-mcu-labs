@@ -43,6 +43,4 @@ void Debounce_connect_ext(Debounce *self, uint8_t btn_id);
 
 void Debounce_analyze(Debounce *self);
 
-void Debounce_run(Debounce *self);
-
 #endif //DEBOUNCE_H

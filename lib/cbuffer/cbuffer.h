@@ -18,6 +18,8 @@ bool CB_push(CircularBuffer* cb, uint8_t item);
 
 bool CB_pop(CircularBuffer* cb, uint8_t* item);
 
+uint8_t CB_peek(CircularBuffer *cb);
+
 uint32_t CB_avail(CircularBuffer* cb);
 
 bool CB_empty(CircularBuffer* cb);
