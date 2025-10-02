@@ -20,7 +20,7 @@ DMA_HandleTypeDef hi2c_dma_tx;
 
 void Error_Handler(void) {
     __disable_irq();
-    HAL_GPIO_WritePin(LED_GPIO_PORT, LED_GPIO_G, 1);
+    // HAL_GPIO_WritePin(LED_GPIO_PORT, LED_GPIO_G, 1);
     while (1) {
     }
 }
@@ -31,13 +31,13 @@ void SystemClock_Config(void) {
     __HAL_PWR_VOLTAGESCALING_CONFIG(PWR_REGULATOR_VOLTAGE_SCALE3);
 
     RCC_OscInitTypeDef osc = {0};
-    osc.OscillatorType = RCC_OSCILLATORTYPE_HSI;
-    osc.HSIState = RCC_HSI_ON;
+    osc.OscillatorType = RCC_OSCILLATORTYPE_HSE;
+    osc.HSIState = RCC_HSI_OFF;
     osc.HSICalibrationValue = RCC_HSICALIBRATION_DEFAULT;
     osc.PLL.PLLState = RCC_PLL_ON;
     osc.PLL.PLLSource = RCC_PLLSOURCE_HSI;
-    osc.PLL.PLLM = 8;
-    osc.PLL.PLLN = 180;
+    osc.PLL.PLLM = 15;
+    osc.PLL.PLLN = 216;
     osc.PLL.PLLP = RCC_PLLP_DIV2;
     if (HAL_RCC_OscConfig(&osc) != HAL_OK) Error_Handler();
 
@@ -95,11 +95,17 @@ void gpio_mode(GPIO_TypeDef *GPIOx, uint32_t pin_mask, bool is_output) {
 }
 
 void Configure_GPIO(void) {
-    RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN | RCC_AHB1ENR_GPIOBEN | RCC_AHB1ENR_GPIOCEN | RCC_AHB1ENR_GPIOHEN;
+    RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN | RCC_AHB1ENR_GPIOBEN | RCC_AHB1ENR_GPIODEN | RCC_AHB1ENR_GPIOHEN;
 
-    gpio_mode(LED_GPIO_PORT, LED_GPIO_R, true);
+    // gpio_mode(LED_GPIO_PORT, LED_GPIO_R, true);
     gpio_mode(LED_GPIO_PORT, LED_GPIO_G, true);
-    gpio_mode(BTN_GPIO_PORT, BTN_GPIO, false);
+    // gpio_mode(BTN_GPIO_PORT, BTN_GPIO, false);
+while (1) {
+    leds(1, 1);
+    HAL_Delay(100);
+    leds(1, 0);
+    HAL_Delay(100);
+}
 }
 
 void UART_Init(void) {
@@ -212,10 +218,10 @@ void config() {
 
     SystemClock_Config();
     Configure_GPIO();
-    Configure_Alt();
-    Configure_TIM();
-    Configure_I2C();
-    UART_Init();
+    // Configure_Alt();
+    // Configure_TIM();
+    // Configure_I2C();
+    // UART_Init();
 }
 
 #endif

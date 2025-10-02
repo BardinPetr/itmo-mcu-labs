@@ -150,6 +150,7 @@ void schedule_tick() {
 
 int main(void) {
     config();
+    return 0;
 
     UART_init(&uartd, &huart, UART_MODE_INT, NULL);
     // UART_init(&uartd, &huart, UART_MODE_POLL, NULL);
