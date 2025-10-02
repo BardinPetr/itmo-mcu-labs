@@ -2,6 +2,7 @@
 
 #include <font.h>
 #include <io.h>
+#include <board.h>
 #include <math.h>
 #include <string.h>
 #include <stdlib.h>

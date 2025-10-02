@@ -9,10 +9,11 @@
 #include "stm32f4xx_ll_system.h"
 #include "stm32f4xx_ll_utils.h"
 
+#include "board.h"
 #include "io.h"
 
 UART_HandleTypeDef huart;
-TIM_HandleTypeDef htim5;
+TIM_HandleTypeDef htim;
 I2C_HandleTypeDef hi2c;
 DMA_HandleTypeDef hi2c_dma_tx;
 
@@ -60,20 +61,20 @@ void SysTick_Handler(void) {
 }
 
 void UART_Init(void) {
-    huart.Instance = USART2;
+    huart.Instance = BRD_UART;
     huart.Init.BaudRate = 57600;
     huart.Init.WordLength = UART_WORDLENGTH_8B;
     huart.Init.StopBits = UART_STOPBITS_1;
     huart.Init.Parity = UART_PARITY_NONE;
     huart.Init.Mode = UART_MODE_TX_RX;
     huart.Init.HwFlowCtl = UART_HWCONTROL_NONE;
-    huart.Init.OverSampling = UART_OVERSAMPLING_16;
+    huart.Init.OverSampling = UART_OVERSAMPLING_8;
 
-    __HAL_RCC_USART2_CLK_ENABLE();
+    BRD_UART_EN();
     while (HAL_UART_Init(&huart) != HAL_OK);
 
-    HAL_NVIC_SetPriority(USART2_IRQn, 0, 0);
-    HAL_NVIC_EnableIRQ(USART2_IRQn);
+    HAL_NVIC_SetPriority(BRD_UART_IRQ, 0, 0);
+    HAL_NVIC_EnableIRQ(BRD_UART_IRQ);
 }
 
 void USART2_IRQHandler(void) {
@@ -89,7 +90,6 @@ void Configure_GPIO(void) {
     // LED / BTN
     LL_GPIO_SetPinMode(LED_GPIO_PORT, LED_GPIO_R, LL_GPIO_MODE_OUTPUT);
     LL_GPIO_SetPinMode(LED_GPIO_PORT, LED_GPIO_G, LL_GPIO_MODE_OUTPUT);
-    LL_GPIO_SetPinMode(LED_GPIO_PORT, LED_GPIO_B, LL_GPIO_MODE_OUTPUT);
     LL_GPIO_SetPinMode(BTN_GPIO_PORT, BTN_GPIO, LL_GPIO_MODE_INPUT);
 
     // USART2 (PA2/TX & PA2/RX)
@@ -122,22 +122,22 @@ void Configure_GPIO(void) {
 void Configure_TIM(void) {
     __HAL_RCC_TIM5_CLK_ENABLE();
 
-    htim5.Instance = TIM5;
-    htim5.Init.Prescaler = 0;
-    htim5.Init.CounterMode = TIM_COUNTERMODE_UP;
-    htim5.Init.Period = 0;
-    htim5.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
-    htim5.Init.RepetitionCounter = 0;
-    if (HAL_TIM_PWM_Init(&htim5) != HAL_OK) Error_Handler();
+    htim.Instance = TIM5;
+    htim.Init.Prescaler = 0;
+    htim.Init.CounterMode = TIM_COUNTERMODE_UP;
+    htim.Init.Period = 0;
+    htim.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
+    htim.Init.RepetitionCounter = 0;
+    if (HAL_TIM_PWM_Init(&htim) != HAL_OK) Error_Handler();
 
     TIM_OC_InitTypeDef oc = {0};
     oc.OCMode = TIM_OCMODE_PWM1;
     oc.Pulse = 0;
     oc.OCPolarity = TIM_OCPOLARITY_HIGH;
     oc.OCFastMode = TIM_OCFAST_DISABLE;
-    if (HAL_TIM_PWM_ConfigChannel(&htim5, &oc, TIM_CHANNEL_1) != HAL_OK) Error_Handler();
+    if (HAL_TIM_PWM_ConfigChannel(&htim, &oc, TIM_CHANNEL_1) != HAL_OK) Error_Handler();
 
-    HAL_TIM_PWM_Start(&htim5, TIM_CHANNEL_1);
+    HAL_TIM_PWM_Start(&htim, TIM_CHANNEL_1);
 }
 
 void Configure_I2C_DMA(void) {

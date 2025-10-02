@@ -46,23 +46,23 @@ void trafficlight_update() {
     if (running == 0) return;
     switch (sys_state) {
         case ST_RED:
-            leds(1, 0, 0);
+            leds(1, 0);
             if (STimer_update(&stimer_switch_red) == 0)
                 tl_transition();
             break;
 
         case ST_GREEN:
-            leds(0, 1, 0);
+            leds(0, 1);
             break;
 
         case ST_B_GREEN:
-            leds(0, b_green_state, 0);
+            leds(0, b_green_state);
             if (STimer_update(&stimer_blink_green) == 0)
                 b_green_state = !b_green_state;
             break;
 
         case ST_YELLOW:
-            leds(1, 1, 0);
+            leds(1, 1);
             break;
     }
 
@@ -131,7 +131,7 @@ void trafficlight_init() {
 void trafficlight_enable(bool state) {
     running = state;
     if (!state)
-        leds(0, 0, 0);
+        leds(0, 0);
 }
 
 void tl_handle_button(void) {

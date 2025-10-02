@@ -10,18 +10,19 @@
 #include <keyboard.h>
 #include <ssd1306.h>
 #include <time.h>
-#include <errno.h>
 
 #include "stm32f4xx_ll_bus.h"
 #include "stm32f4xx_ll_gpio.h"
-#include "stm32f4xx_ll_rcc.h"
-#include "stm32f4xx_ll_system.h"
-#include "stm32f4xx_ll_utils.h"
 
-#include "setup.h"
-#include "io.h"
+#include "board.h"
 #include "tone.h"
 #include "trafficlight.h"
+
+#if BOARD == 0
+#include "board_setup.h"
+#else
+#include "board_setup_prod.h"
+#endif
 
 SoftTimer st_i2c_timer;
 Debounce btn_debounce;
