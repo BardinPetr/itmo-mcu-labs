@@ -14,6 +14,7 @@
 
 UART_HandleTypeDef huart;
 TIM_HandleTypeDef htim;
+TIM_HandleTypeDef htim_sw;
 I2C_HandleTypeDef hi2c;
 DMA_HandleTypeDef hi2c_dma_tx;
 
@@ -60,27 +61,6 @@ void SysTick_Handler(void) {
     HAL_SYSTICK_IRQHandler();
 }
 
-void UART_Init(void) {
-    huart.Instance = BRD_UART;
-    huart.Init.BaudRate = 57600;
-    huart.Init.WordLength = UART_WORDLENGTH_8B;
-    huart.Init.StopBits = UART_STOPBITS_1;
-    huart.Init.Parity = UART_PARITY_NONE;
-    huart.Init.Mode = UART_MODE_TX_RX;
-    huart.Init.HwFlowCtl = UART_HWCONTROL_NONE;
-    huart.Init.OverSampling = UART_OVERSAMPLING_8;
-
-    BRD_UART_EN();
-    while (HAL_UART_Init(&huart) != HAL_OK);
-
-    HAL_NVIC_SetPriority(BRD_UART_IRQ, 0, 0);
-    HAL_NVIC_EnableIRQ(BRD_UART_IRQ);
-}
-
-void USART2_IRQHandler(void) {
-    HAL_UART_IRQHandler(&huart);
-}
-
 void Configure_Alt(void) {
     // USART2 (PA2/TX & PA2/RX)
     GPIO_InitTypeDef ginit = {0};
@@ -122,7 +102,28 @@ void Configure_GPIO(void) {
     gpio_mode(BTN_GPIO_PORT, BTN_GPIO, false);
 }
 
+void UART_Init(void) {
+    huart.Instance = BRD_UART;
+    huart.Init.BaudRate = 57600;
+    huart.Init.WordLength = UART_WORDLENGTH_8B;
+    huart.Init.StopBits = UART_STOPBITS_1;
+    huart.Init.Parity = UART_PARITY_NONE;
+    huart.Init.Mode = UART_MODE_TX_RX;
+    huart.Init.HwFlowCtl = UART_HWCONTROL_NONE;
+    huart.Init.OverSampling = UART_OVERSAMPLING_8;
+
+    BRD_UART_EN();
+    while (HAL_UART_Init(&huart) != HAL_OK);
+
+    HAL_NVIC_SetPriority(BRD_UART_IRQ, 0, 0);
+}
+
+void USART2_IRQHandler(void) {
+    HAL_UART_IRQHandler(&huart);
+}
+
 void Configure_TIM(void) {
+    // pwm timer
     __HAL_RCC_TIM5_CLK_ENABLE();
 
     htim.Instance = TIM5;
@@ -141,6 +142,28 @@ void Configure_TIM(void) {
     if (HAL_TIM_PWM_ConfigChannel(&htim, &oc, TIM_CHANNEL_1) != HAL_OK) Error_Handler();
 
     HAL_TIM_PWM_Start(&htim, TIM_CHANNEL_1);
+
+    // software int timer
+    __HAL_RCC_TIM7_CLK_ENABLE();
+
+    htim_sw.Instance = TIM7;
+    htim_sw.Init.Prescaler = 45000 - 1;
+    htim_sw.Init.CounterMode = TIM_COUNTERMODE_UP;
+    htim_sw.Init.Period = 50;
+    htim_sw.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
+    htim_sw.Init.RepetitionCounter = 0;
+    if (HAL_TIM_Base_Init(&htim_sw) != HAL_OK) Error_Handler();
+    if (HAL_TIM_Base_Start_IT(&htim_sw) != HAL_OK) Error_Handler();
+
+    HAL_NVIC_SetPriority(TIM7_IRQn, 0, 0);
+    HAL_NVIC_EnableIRQ(TIM7_IRQn);
+}
+
+void schedule_tick();
+
+void TIM7_IRQHandler(void) {
+    HAL_TIM_IRQHandler(&htim_sw);
+    schedule_tick();
 }
 
 void Configure_I2C_DMA(void) {

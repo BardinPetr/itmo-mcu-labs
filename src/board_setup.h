@@ -14,6 +14,7 @@
 
 UART_HandleTypeDef huart;
 TIM_HandleTypeDef htim;
+TIM_HandleTypeDef htim_sw;
 I2C_HandleTypeDef hi2c;
 DMA_HandleTypeDef hi2c_dma_tx;
 
@@ -122,6 +123,7 @@ void USART2_IRQHandler(void) {
 }
 
 void Configure_TIM(void) {
+    // pwm timer
     __HAL_RCC_TIM5_CLK_ENABLE();
 
     htim.Instance = TIM5;
@@ -140,6 +142,28 @@ void Configure_TIM(void) {
     if (HAL_TIM_PWM_ConfigChannel(&htim, &oc, TIM_CHANNEL_1) != HAL_OK) Error_Handler();
 
     HAL_TIM_PWM_Start(&htim, TIM_CHANNEL_1);
+
+    // software int timer
+    __HAL_RCC_TIM7_CLK_ENABLE();
+
+    htim_sw.Instance = TIM7;
+    htim_sw.Init.Prescaler = 45000 - 1;
+    htim_sw.Init.CounterMode = TIM_COUNTERMODE_UP;
+    htim_sw.Init.Period = 50;
+    htim_sw.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
+    htim_sw.Init.RepetitionCounter = 0;
+    if (HAL_TIM_Base_Init(&htim_sw) != HAL_OK) Error_Handler();
+    if (HAL_TIM_Base_Start_IT(&htim_sw) != HAL_OK) Error_Handler();
+
+    HAL_NVIC_SetPriority(TIM7_IRQn, 0, 0);
+    HAL_NVIC_EnableIRQ(TIM7_IRQn);
+}
+
+void schedule_tick();
+
+void TIM7_IRQHandler(void) {
+    HAL_TIM_IRQHandler(&htim_sw);
+    schedule_tick();
 }
 
 void Configure_I2C_DMA(void) {

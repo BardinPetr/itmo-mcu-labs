@@ -145,10 +145,12 @@ void buzzer_display() {
     screen_cursor(0, 20);
     sprintf(str, "time %d", stimer_note.period);
     screen_put_str(str, 1, F7);
-    screen_cursor(80, 40);
-    sprintf(str, "%d", TONES[octave_num][current_note]);
     if (state != BS_IDLE) {
+        screen_cursor(80, 15);
+        sprintf(str, "%d", TONES[octave_num][current_note]);
         screen_put_str(str, 1, F11);
+        screen_cursor(90, 32);
+        screen_put_str("Hz", 1, F7);
         for (int i = 0; i < 7; i++)
             screen_rect(5 + i * 10, 40, 10, 20, 1, i == current_note);
     }

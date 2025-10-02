@@ -83,6 +83,10 @@ void screen_fill(bool color) {
     memset(buff_draw, color ? 0xFF : 0x00, sizeof(buff_draw));
 }
 
+bool screen_i2c_free() {
+    return s_dma_complete;
+}
+
 void screen_update(void) {
     if (!s_dma_complete) return;
     s_cmd(0x21); // Command to set Column Address Range

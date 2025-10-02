@@ -35,4 +35,6 @@ void screen_draw_begin(void);
 
 void screen_draw_end(void);
 
+bool screen_i2c_free();
+
 #endif //SSD1306_H

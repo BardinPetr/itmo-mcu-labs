@@ -30,7 +30,7 @@ Debounce btn_debounce;
 UART_Driver uartd;
 
 bool btn_debug = 0;
-bool sys_tl = 1;
+bool sys_tl = 0;
 bool sys_bzr = 0;
 bool sys_time = 0;
 
@@ -95,6 +95,9 @@ err:
     return -1;
 }
 
+ts_t last_screen = 0;
+ts_t last_screen_fps = 0;
+
 void draw_screen() {
     screen_draw_begin();
     if (sys_bzr) {
@@ -105,6 +108,10 @@ void draw_screen() {
         screen_cursor(0, 0);
         screen_put_str("Hello!", 1, F16);
     }
+    char msg[20];
+    sprintf(msg, "%dfps", last_screen_fps);
+    screen_cursor(80, 50);
+    screen_put_str(msg, 1, F7);
     screen_draw_end();
 }
 
@@ -116,6 +123,30 @@ void on_uart_data(uint32_t cnt) {
     }
 }
 */
+
+uint8_t i2c_sch_dev = 0;
+uint8_t i2c_sch_busy = 0;
+
+void schedule_tick() {
+    if (i2c_sch_dev == 0) {
+        if (need_kb() != 0) keyboard_update();
+        i2c_sch_dev = 1;
+        return;
+    }
+    if (i2c_sch_dev == 1) {
+        if (i2c_sch_busy) {
+            if (screen_i2c_free()) {
+                i2c_sch_busy = 0;
+                i2c_sch_dev = 0;
+            }
+        } else {
+            last_screen_fps = 1000 / (millis() - last_screen);
+            last_screen = millis();
+            screen_update();
+            i2c_sch_busy = 1;
+        }
+    }
+}
 
 int main(void) {
     config();
@@ -146,10 +177,6 @@ int main(void) {
         UART_update(&uartd);
         shell_update();
 
-        if (need_kb() != 0)
-            keyboard_update();
-
-        screen_update();
         if (STimer_update(&st_screen_timer) == 0)
             draw_screen();
 
