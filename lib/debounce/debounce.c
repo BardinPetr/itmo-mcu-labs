@@ -1,5 +1,6 @@
 #include "debounce.h"
 
+#include <io.h>
 #include <stdio.h>
 #include <time.h>
 
@@ -58,7 +59,6 @@ void Debounce_analyze(Debounce *self) {
     for (uint8_t i = 0; i < self->buttons_cnt; i++) {
         DebounceButton *btn = &self->buttons[i];
         update_state(self, i);
-
         if (btn->current_state != btn->last_state) {
             if ((ts - btn->last_debounce_time) >= self->debounce_delay) {
                 btn->last_state = btn->current_state;

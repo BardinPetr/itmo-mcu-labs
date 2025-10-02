@@ -14,9 +14,16 @@ void pin_write(GPIO_TypeDef *GPIOx, uint32_t pin_mask, bool value) {
     GPIOx->BSRR = value ? pin_mask : (pin_mask << 16);
 }
 
-void leds(bool r, bool g) {
-    pin_write(LED_GPIO_PORT, LED_GPIO_R, r);
+void leds(bool r, bool g, bool y) {
+#if BOARD == 1
+    if (r && y) {
+        r = 0;
+        y = 0;
+    }
+#endif
     pin_write(LED_GPIO_PORT, LED_GPIO_G, g);
+    pin_write(LED_GPIO_PORT, LED_GPIO_R, r);
+    pin_write(LED_GPIO_PORT, LED_GPIO_Y, y);
 }
 
 void buzzer(uint32_t freq) {

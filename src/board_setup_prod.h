@@ -20,7 +20,7 @@ DMA_HandleTypeDef hi2c_dma_tx;
 
 void Error_Handler(void) {
     __disable_irq();
-    // HAL_GPIO_WritePin(LED_GPIO_PORT, LED_GPIO_G, 1);
+    HAL_GPIO_WritePin(LED_GPIO_PORT, LED_GPIO_G, 1);
     while (1) {
     }
 }
@@ -61,33 +61,6 @@ void SysTick_Handler(void) {
     HAL_SYSTICK_IRQHandler();
 }
 
-void Configure_Alt(void) {
-    // USART2 (PA2/TX & PA2/RX)
-    GPIO_InitTypeDef ginit = {0};
-    ginit.Pin = GPIO_PIN_2 | GPIO_PIN_3;
-    ginit.Mode = GPIO_MODE_AF_PP;
-    ginit.Alternate = GPIO_AF7_USART2;
-    ginit.Pull = GPIO_NOPULL;
-    ginit.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
-    HAL_GPIO_Init(GPIOA, &ginit);
-
-    // TIM5 CH1 PA0 PWM
-    ginit.Pin = GPIO_PIN_0;
-    ginit.Mode = GPIO_MODE_AF_PP;
-    ginit.Alternate = GPIO_AF2_TIM5;
-    ginit.Pull = GPIO_NOPULL;
-    ginit.Speed = GPIO_SPEED_FREQ_LOW;
-    HAL_GPIO_Init(GPIOA, &ginit);
-
-    // I2C1 PB8/SCL PB9/SDA
-    ginit.Pin = GPIO_PIN_8 | GPIO_PIN_9;
-    ginit.Mode = GPIO_MODE_AF_OD;
-    ginit.Alternate = GPIO_AF4_I2C1;
-    ginit.Pull = GPIO_NOPULL;
-    ginit.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
-    HAL_GPIO_Init(GPIOB, &ginit);
-}
-
 void gpio_mode(GPIO_TypeDef *GPIOx, uint32_t pin_mask, bool is_output) {
     uint32_t mask_pos = POSITION_VAL(pin_mask) * 2;
     GPIOx->MODER &= ~(0b11 << mask_pos);
@@ -95,20 +68,42 @@ void gpio_mode(GPIO_TypeDef *GPIOx, uint32_t pin_mask, bool is_output) {
 }
 
 void Configure_GPIO(void) {
-    RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN | RCC_AHB1ENR_GPIOBEN | RCC_AHB1ENR_GPIODEN | RCC_AHB1ENR_GPIOHEN;
+    RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN | RCC_AHB1ENR_GPIOBEN | RCC_AHB1ENR_GPIOCEN | RCC_AHB1ENR_GPIODEN | RCC_AHB1ENR_GPIOHEN;
 
-    // gpio_mode(LED_GPIO_PORT, LED_GPIO_R, true);
+    gpio_mode(LED_GPIO_PORT, LED_GPIO_R, true);
     gpio_mode(LED_GPIO_PORT, LED_GPIO_G, true);
-    // gpio_mode(BTN_GPIO_PORT, BTN_GPIO, false);
-while (1) {
-    leds(1, 1);
-    HAL_Delay(100);
-    leds(1, 0);
-    HAL_Delay(100);
-}
+    gpio_mode(LED_GPIO_PORT, LED_GPIO_Y, true);
+    gpio_mode(BTN_GPIO_PORT, BTN_GPIO, false);
 }
 
-void UART_Init(void) {
+void Configure_Alt(void) {
+    // USART6
+    GPIO_InitTypeDef ginit = {0};
+    ginit.Pin = GPIO_PIN_6 | GPIO_PIN_7;
+    ginit.Mode = GPIO_MODE_AF_PP;
+    ginit.Alternate = GPIO_AF8_USART6;
+    ginit.Pull = GPIO_NOPULL;
+    ginit.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
+    HAL_GPIO_Init(GPIOC, &ginit);
+
+    // // TIM5 CH1 PA0 PWM
+    // ginit.Pin = GPIO_PIN_0;
+    // ginit.Mode = GPIO_MODE_AF_PP;
+    // ginit.Alternate = GPIO_AF2_TIM5;
+    // ginit.Pull = GPIO_NOPULL;
+    // ginit.Speed = GPIO_SPEED_FREQ_LOW;
+    // HAL_GPIO_Init(GPIOA, &ginit);
+    //
+    // // I2C1 PB8/SCL PB9/SDA
+    // ginit.Pin = GPIO_PIN_8 | GPIO_PIN_9;
+    // ginit.Mode = GPIO_MODE_AF_OD;
+    // ginit.Alternate = GPIO_AF4_I2C1;
+    // ginit.Pull = GPIO_NOPULL;
+    // ginit.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
+    // HAL_GPIO_Init(GPIOB, &ginit);
+}
+
+void Configure_UART(void) {
     huart.Instance = BRD_UART;
     huart.Init.BaudRate = 57600;
     huart.Init.WordLength = UART_WORDLENGTH_8B;
@@ -124,7 +119,7 @@ void UART_Init(void) {
     HAL_NVIC_SetPriority(BRD_UART_IRQ, 0, 0);
 }
 
-void USART2_IRQHandler(void) {
+void USART6_IRQHandler(void) {
     HAL_UART_IRQHandler(&huart);
 }
 
@@ -218,10 +213,10 @@ void config() {
 
     SystemClock_Config();
     Configure_GPIO();
-    // Configure_Alt();
+    Configure_Alt();
     // Configure_TIM();
     // Configure_I2C();
-    // UART_Init();
+    Configure_UART();
 }
 
 #endif

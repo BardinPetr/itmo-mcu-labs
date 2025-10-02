@@ -150,7 +150,6 @@ void schedule_tick() {
 
 int main(void) {
     config();
-    return 0;
 
     UART_init(&uartd, &huart, UART_MODE_INT, NULL);
     // UART_init(&uartd, &huart, UART_MODE_POLL, NULL);
@@ -162,14 +161,14 @@ int main(void) {
 
     Debounce_init(&btn_debounce, btn_handler, btn_get_ext, 50);
     Debounce_connect(&btn_debounce, BTN_INTERNAL_ID, BTN_GPIO_PORT, BTN_GPIO, true);
-    for (int i = 0; i < 12; i++) Debounce_connect_ext(&btn_debounce, i);
+    // for (int i = 0; i < 12; i++) Debounce_connect_ext(&btn_debounce, i);
 
-    STimer_init(&st_kb_timer, 100);
-    STimer_init(&st_screen_timer, 200);
-    screen_init();
+    // STimer_init(&st_kb_timer, 100);
+    // STimer_init(&st_screen_timer, 200);
+    // screen_init();
 
-    buzzer_init();
-    buzzer_enable(sys_bzr);
+    // buzzer_init();
+    // buzzer_enable(sys_bzr);
     trafficlight_init();
     trafficlight_enable(sys_tl);
 
@@ -178,10 +177,10 @@ int main(void) {
         UART_update(&uartd);
         shell_update();
 
-        if (STimer_update(&st_screen_timer) == 0)
-            draw_screen();
+        // if (STimer_update(&st_screen_timer) == 0)
+            // draw_screen();
 
-        buzzer_update();
+        // buzzer_update();
         trafficlight_update();
     }
 }

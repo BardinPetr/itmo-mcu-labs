@@ -7,7 +7,7 @@
 
 void pin_write(GPIO_TypeDef *GPIOx, uint32_t pin_mask, bool value);
 
-void leds(bool r, bool g);
+void leds(bool r, bool g, bool y);
 
 void buzzer(uint32_t freq);
 
