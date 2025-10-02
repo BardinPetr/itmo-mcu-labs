@@ -2,6 +2,8 @@
 #define TRAFFICLIGHT_H
 #include <stdbool.h>
 
+#define DEFAULT_PERIOD 1000
+
 typedef enum { ST_RED, ST_GREEN, ST_B_GREEN, ST_YELLOW } TlSysState;
 
 static const char *state_names[] = {
@@ -17,5 +19,7 @@ void trafficlight_init(void);
 void trafficlight_update(void);
 
 void trafficlight_enable(bool state);
+
+void tl_handle_button(void);
 
 #endif //TRAFFICLIGHT_H

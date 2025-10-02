@@ -37,17 +37,19 @@ bool need_kb() {
 }
 
 void btn_handler(uint8_t id, ButtonTransition dir) {
-    if (dir == B_PRESS && id == BTN_INTERNAL_ID) {
+    if (dir == B_PRESS && id == BTN_INTERNAL_ID && sys_tl == 0) {
         btn_debug = !btn_debug;
         printf("KB debug mode: %s\n", btn_debug ? "on" : "off");
     }
-    if (btn_debug != 0) {
+    if (btn_debug) {
         printf("BTN%d %s\n", id, dir == B_PRESS ? "pressed" : "released");
         return;
     }
     if (dir != B_PRESS) return;
     if (sys_bzr)
         buzzer_handle_keyboard(id);
+    if (sys_tl && id == BTN_INTERNAL_ID)
+        tl_handle_button();
 }
 
 bool btn_get_ext(uint8_t id) {

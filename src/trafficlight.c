@@ -9,18 +9,46 @@
 
 static TlSysState sys_state = ST_RED;
 static bool b_green_state = 0;
-static ts_t switch_period_default = 2000;
-static ts_t switch_period_red = 2000;
-static SoftTimer stimer_switch_state;
+static SoftTimer stimer_switch_default;
+static SoftTimer stimer_switch_red;
 static SoftTimer stimer_blink_green;
-static bool btn_mode = 0;
+static ts_t default_red_time;
+static bool btn_enabled = 1;
 static bool running = false;
+static bool next_short = false;
 extern UART_Driver uartd;
 
-void sys_run() {
+static void tl_transition() {
+    switch (sys_state) {
+        case ST_RED:
+            sys_state = ST_GREEN;
+            if (next_short) {
+                stimer_switch_red.period = default_red_time;
+                next_short = false;
+            }
+            break;
+        case ST_GREEN:
+            sys_state = ST_B_GREEN;
+            break;
+        case ST_B_GREEN:
+            sys_state = ST_YELLOW;
+            break;
+        case ST_YELLOW:
+            sys_state = ST_RED;
+            STimer_reset(&stimer_switch_red);
+            break;
+    }
+    if (sys_state != ST_RED)
+        STimer_reset(&stimer_switch_default);
+}
+
+void trafficlight_update() {
+    if (running == 0) return;
     switch (sys_state) {
         case ST_RED:
             leds(1, 0, 0);
+            if (STimer_update(&stimer_switch_red) == 0)
+                tl_transition();
             break;
 
         case ST_GREEN:
@@ -37,23 +65,9 @@ void sys_run() {
             leds(1, 1, 0);
             break;
     }
-}
 
-void sys_transition() {
-    switch (sys_state) {
-        case ST_RED:
-            sys_state = ST_GREEN;
-            break;
-        case ST_GREEN:
-            sys_state = ST_B_GREEN;
-            break;
-        case ST_B_GREEN:
-            sys_state = ST_YELLOW;
-            break;
-        case ST_YELLOW:
-            sys_state = ST_RED;
-            break;
-    }
+    if (sys_state != ST_RED && STimer_update(&stimer_switch_default) == 0)
+        tl_transition();
 }
 
 
@@ -61,10 +75,10 @@ int8_t cmd_info(uint8_t argc, char *argv[]) {
     printf("Trafficlight State:\n");
     printf("STATE: %s\n", state_names[sys_state]);
     printf("| PERIOD MS | RED PERIOD MS | BTN MODE | UART MODE |\n");
-    printf("| %-9lu | %-13lu | %-8d | %-8s |\n",
-           switch_period_default,
-           switch_period_red,
-           btn_mode + 1,
+    printf("| %-9lu | %-13lu | %-8d | %-9s |\n",
+           stimer_switch_default.period,
+           default_red_time,
+           btn_enabled + 1,
            uartd.mode == UART_MODE_IRQ ? "INT" : "POLL");
     return 0;
 }
@@ -73,54 +87,56 @@ int8_t cmd_set_btn_mode(uint8_t argc, char *argv[]) {
     if (argc != 1) goto err;
 
     if (strcmp(argv[0], "1") == 0) {
-        btn_mode = 0;
+        btn_enabled = 1;
         return 0;
     }
     if (strcmp(argv[0], "2") == 0) {
-        btn_mode = 1;
+        btn_enabled = 0;
         return 0;
     }
 
 err:
-    printf("Usage: set mode 1/2\n");
+    printf("Usage: set mode 1/2 -- button enable(1), disable(2)\n");
     return -1;
 }
 
 int8_t cmd_set_period(uint8_t argc, char *argv[]) {
     if (argc != 1) {
-        printf("Usage: set timeout 1000\n");
+        printf("Usage: set timeout 100 -- set default red light time\n");
         return -1;
     }
 
     errno = 0;
     ts_t new_period = strtol(argv[0], NULL, 10);
-    if (errno != 0 || new_period < 100 || new_period > 100 * 1000) {
-        printf("Invalid period. Enter integer value in milliseconds (range: 100ms-100s)\n");
+    if (errno != 0 || new_period < 1 || new_period > 100) {
+        printf("Invalid period. Enter integer value in seconds (range: 1s-100s)\n");
         return -2;
     }
-    switch_period_default = new_period;
+    default_red_time = new_period * 1000;
+    stimer_switch_red.period = default_red_time;
     return 0;
 }
 
 void trafficlight_init() {
-    STimer_init(&stimer_switch_state, 1000);
-    STimer_init(&stimer_blink_green, 100);
+    STimer_init(&stimer_switch_default, DEFAULT_PERIOD);
+    default_red_time = DEFAULT_PERIOD * 4;
+    STimer_init(&stimer_switch_red, default_red_time);
+    STimer_init(&stimer_blink_green, 100) ;
 
     shell_register("?", 0, cmd_info);
     shell_register("set mode", 1, cmd_set_btn_mode);
     shell_register("set timeout", 1, cmd_set_period);
 }
 
-void trafficlight_update() {
-    if (running != 0) {
-        sys_run();
-        if (STimer_update(&stimer_switch_state) == 0)
-            sys_transition();
-    }
-}
-
 void trafficlight_enable(bool state) {
     running = state;
     if (!state)
         leds(0, 0, 0);
+}
+
+void tl_handle_button(void) {
+    if (!btn_enabled || next_short) return;
+    next_short = 1;
+    stimer_switch_red.period = stimer_switch_red.period / 4;
+    printf("\nNext red time would be %d instead of %d\n", stimer_switch_red.period, default_red_time);
 }
