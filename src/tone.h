@@ -26,6 +26,8 @@ static const char *NOTE_NAMES[] = {"do", "re", "mi", "fa", "sol", "la", "ti"};
 
 void buzzer_update();
 
+void buzzer_display();
+
 void buzzer_init();
 
 void buzzer_enable(bool state);

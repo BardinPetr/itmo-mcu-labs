@@ -19,7 +19,9 @@ static FontDef *fonts[] = {
 uint8_t txt_pos_x = 0;
 uint8_t txt_pos_y = 0;
 
-volatile uint8_t s_dma_tc = 1;
+bool frame_ready = false;
+
+volatile uint8_t s_dma_complete = 1;
 extern I2C_HandleTypeDef hi2c;
 
 static void s_cmd(uint8_t cmd) {
@@ -29,12 +31,12 @@ static void s_cmd(uint8_t cmd) {
 
 void HAL_I2C_MasterTxCpltCallback(I2C_HandleTypeDef *dev) {
     if (dev->Instance == hi2c.Instance)
-        s_dma_tc = 1;
+        s_dma_complete = 1;
 }
 
 static void screen_wait_dma(void) {
     uint32_t timeout = HAL_GetTick() + 10000;
-    while (!s_dma_tc && HAL_GetTick() < timeout);
+    while (!s_dma_complete && HAL_GetTick() < timeout);
 }
 
 /* DISPLAY CTRL FUNC */
@@ -73,7 +75,7 @@ void screen_init() {
     memset(buff_display, 0, sizeof(buff_display));
     buff_display[0] = 0x40;
 
-    screen_write();
+    screen_update();
     screen_wait_dma();
 }
 
@@ -81,8 +83,8 @@ void screen_fill(bool color) {
     memset(buff_draw, color ? 0xFF : 0x00, sizeof(buff_draw));
 }
 
-void screen_write(void) {
-    if (!s_dma_tc) return;
+void screen_update(void) {
+    if (!s_dma_complete) return;
     s_cmd(0x21); // Command to set Column Address Range
     s_cmd(0x00); // Start Column Address (COM0)
     s_cmd(0x7F); // End Column Address (COM127)
@@ -91,7 +93,7 @@ void screen_write(void) {
     s_cmd(0x07); // End Page Address (Page 7)
 
     memcpy(&buff_display[1], buff_draw, SSD1306_SIZE);
-    s_dma_tc = 0;
+    s_dma_complete = 0;
     i2c_write_dma(SSD1306_I2C_ADDR, buff_display, sizeof(buff_display));
 }
 
@@ -128,14 +130,20 @@ void screen_line(uint8_t x1, uint8_t y1, uint8_t x2, uint8_t y2, bool color) {
     }
 }
 
-void screen_rect(uint8_t x, uint8_t y, uint8_t width, uint8_t height, bool color) {
-    screen_line(x, y, x + width - 1, y, color);
-    screen_line(x, y + height - 1, x + width - 1, y + height - 1, color);
-    screen_line(x, y, x, y + height - 1, color);
-    screen_line(x + width - 1, y, x + width - 1, y + height - 1, color);
+void screen_rect(uint8_t x, uint8_t y, uint8_t width, uint8_t height, bool color, bool fill) {
+    if (fill != 0) {
+        for (int i = x; i < x + width; i++)
+            for (int j = y; j < y + height; j++)
+                screen_put(i, j, color);
+    } else {
+        screen_line(x, y, x + width - 1, y, color);
+        screen_line(x, y + height - 1, x + width - 1, y + height - 1, color);
+        screen_line(x, y, x, y + height - 1, color);
+        screen_line(x + width - 1, y, x + width - 1, y + height - 1, color);
+    }
 }
 
-void screen_draw_circle_float(uint8_t xc, uint8_t yc, uint8_t r, bool color) {
+void screen_circle(uint8_t xc, uint8_t yc, uint8_t r, bool color) {
     if (r == 0) {
         screen_put(xc, yc, color);
         return;
@@ -181,9 +189,10 @@ void screen_cursor(uint8_t x, uint8_t y) {
 }
 
 void screen_draw_begin(void) {
-
+    frame_ready = false;
+    screen_fill(0);
 }
 
 void screen_draw_end(void) {
-
+    frame_ready = true;
 }

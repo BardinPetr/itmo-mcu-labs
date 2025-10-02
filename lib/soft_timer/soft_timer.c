@@ -3,18 +3,18 @@
 
 void STimer_init(SoftTimer *self, uint32_t period) {
     self->period = period;
-    self->lastCallTime = millis();
+    self->last_ts = millis();
 }
 
 bool STimer_update(SoftTimer *self) {
     ts_t ts = millis();
-    if ((ts - self->lastCallTime) >= self->period) {
-        self->lastCallTime = ts;
+    if ((ts - self->last_ts) >= self->period) {
+        self->last_ts = ts;
         return 0;
     }
     return -1;
 }
 
 void STimer_reset(SoftTimer *self) {
-    self->lastCallTime = millis();
+    self->last_ts = millis();
 }

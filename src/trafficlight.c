@@ -5,6 +5,7 @@
 #include <io.h>
 #include <errno.h>
 #include <memory.h>
+#include <ssd1306.h>
 #include <stdlib.h>
 
 static TlSysState sys_state = ST_RED;
@@ -70,6 +71,25 @@ void trafficlight_update() {
         tl_transition();
 }
 
+void trafficlight_display() {
+    char str[64];
+    screen_cursor(0, 0);
+    screen_put_str("trafficlight mode", 1, F7);
+
+    screen_cursor(0, 20);
+    screen_put_str(state_names[sys_state], 1, F7);
+
+    ts_t period = sys_state == ST_RED ? stimer_switch_red.period : stimer_switch_default.period;
+    ts_t last = sys_state == ST_RED ? stimer_switch_red.last_ts : stimer_switch_default.last_ts;
+    sprintf(str, "%-5lu / %-5lu ms", millis() - last, period);
+    screen_cursor(0, 30);
+    screen_put_str(str, 1, F7);
+
+    if (next_short) {
+        screen_cursor(0, 40);
+        screen_put_str("SHORT RED", 1, F7);
+    }
+}
 
 int8_t cmd_info(uint8_t argc, char *argv[]) {
     printf("Trafficlight State:\n");

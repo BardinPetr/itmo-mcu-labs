@@ -18,6 +18,8 @@ void trafficlight_init(void);
 
 void trafficlight_update(void);
 
+void trafficlight_display(void);
+
 void trafficlight_enable(bool state);
 
 void tl_handle_button(void);

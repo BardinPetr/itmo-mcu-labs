@@ -5,7 +5,7 @@
 #include <stdint.h>
 
 typedef struct {
-    uint32_t lastCallTime;
+    uint32_t last_ts;
     uint32_t period;
 } SoftTimer;
 

@@ -3,6 +3,7 @@
 #include "tone.h"
 
 #include <shell.h>
+#include <ssd1306.h>
 
 #include "io.h"
 
@@ -40,6 +41,7 @@ int8_t buzzer_play_all() {
     STimer_reset(&stimer_note);
     current_note = 0;
     state = BS_MULTI;
+    set_freq();
     printf("Playing all notes of octave %d\n", octave_num + 1);
     return 0;
 }
@@ -120,17 +122,35 @@ void buzzer_update() {
 
         case BS_MULTI:
             if (STimer_update(&stimer_note) == 0) {
-                if (current_note > 6)
+                if (++current_note > 6)
                     state = BS_OFF;
                 else {
                     set_freq();
-                    current_note++;
                 }
             }
             break;
 
         default:
             break;
+    }
+}
+
+void buzzer_display() {
+    screen_cursor(0, 0);
+    screen_put_str("buzzer mode", 1, F7);
+    screen_cursor(0, 10);
+    char str[20];
+    sprintf(str, "octave %d", octave_num + 1);
+    screen_put_str(str, 1, F7);
+    screen_cursor(0, 20);
+    sprintf(str, "time %d", stimer_note.period);
+    screen_put_str(str, 1, F7);
+    screen_cursor(80, 40);
+    sprintf(str, "%d", TONES[octave_num][current_note]);
+    if (state != BS_IDLE) {
+        screen_put_str(str, 1, F11);
+        for (int i = 0; i < 7; i++)
+            screen_rect(5 + i * 10, 40, 10, 20, 1, i == current_note);
     }
 }
 

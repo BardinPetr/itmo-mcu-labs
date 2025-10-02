@@ -24,12 +24,13 @@
 #include "board_setup_prod.h"
 #endif
 
-SoftTimer st_i2c_timer;
+SoftTimer st_kb_timer;
+SoftTimer st_screen_timer;
 Debounce btn_debounce;
 UART_Driver uartd;
 
 bool btn_debug = 0;
-bool sys_tl = 0;
+bool sys_tl = 1;
 bool sys_bzr = 0;
 bool sys_time = 0;
 
@@ -94,6 +95,19 @@ err:
     return -1;
 }
 
+void draw_screen() {
+    screen_draw_begin();
+    if (sys_bzr) {
+        buzzer_display();
+    } else if (sys_tl) {
+        trafficlight_display();
+    } else {
+        screen_cursor(0, 0);
+        screen_put_str("Hello!", 1, F16);
+    }
+    screen_draw_end();
+}
+
 /*
 void on_uart_data(uint32_t cnt) {
     while (UART_avail(&uartd)) {
@@ -118,7 +132,9 @@ int main(void) {
     Debounce_connect(&btn_debounce, BTN_INTERNAL_ID, BTN_GPIO_PORT, BTN_GPIO, true);
     for (int i = 0; i < 12; i++) Debounce_connect_ext(&btn_debounce, i);
 
-    // screen_init();
+    STimer_init(&st_kb_timer, 100);
+    STimer_init(&st_screen_timer, 200);
+    screen_init();
 
     buzzer_init();
     buzzer_enable(sys_bzr);
@@ -129,12 +145,15 @@ int main(void) {
         Debounce_analyze(&btn_debounce);
         UART_update(&uartd);
         shell_update();
+
         if (need_kb() != 0)
             keyboard_update();
 
+        screen_update();
+        if (STimer_update(&st_screen_timer) == 0)
+            draw_screen();
+
         buzzer_update();
         trafficlight_update();
-
-        // screen_write();
     }
 }
