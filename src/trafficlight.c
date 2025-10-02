@@ -138,5 +138,5 @@ void tl_handle_button(void) {
     if (!btn_enabled || next_short) return;
     next_short = 1;
     stimer_switch_red.period = stimer_switch_red.period / 4;
-    printf("\nNext red time would be %d instead of %d\n", stimer_switch_red.period, default_red_time);
+    printf("\nNext red time would be %lu instead of %lu\n", stimer_switch_red.period, default_red_time);
 }

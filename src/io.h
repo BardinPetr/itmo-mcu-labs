@@ -5,6 +5,8 @@
 #include <stdio.h>
 #include "stm32f4xx_ll_bus.h"
 
+void pin_write(GPIO_TypeDef *GPIOx, uint32_t pin_mask, bool value);
+
 void leds(bool r, bool g);
 
 void buzzer(uint32_t freq);

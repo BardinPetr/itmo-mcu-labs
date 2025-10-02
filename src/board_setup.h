@@ -81,17 +81,7 @@ void USART2_IRQHandler(void) {
     HAL_UART_IRQHandler(&huart);
 }
 
-void Configure_GPIO(void) {
-    __HAL_RCC_GPIOA_CLK_ENABLE();
-    __HAL_RCC_GPIOB_CLK_ENABLE();
-    __HAL_RCC_GPIOC_CLK_ENABLE();
-    __HAL_RCC_GPIOH_CLK_ENABLE();
-
-    // LED / BTN
-    LL_GPIO_SetPinMode(LED_GPIO_PORT, LED_GPIO_R, LL_GPIO_MODE_OUTPUT);
-    LL_GPIO_SetPinMode(LED_GPIO_PORT, LED_GPIO_G, LL_GPIO_MODE_OUTPUT);
-    LL_GPIO_SetPinMode(BTN_GPIO_PORT, BTN_GPIO, LL_GPIO_MODE_INPUT);
-
+void Configure_Alt(void) {
     // USART2 (PA2/TX & PA2/RX)
     GPIO_InitTypeDef ginit = {0};
     ginit.Pin = GPIO_PIN_2 | GPIO_PIN_3;
@@ -118,6 +108,19 @@ void Configure_GPIO(void) {
     HAL_GPIO_Init(GPIOB, &ginit);
 }
 
+void gpio_mode(GPIO_TypeDef *GPIOx, uint32_t pin_mask, bool is_output) {
+    uint32_t mask_pos = POSITION_VAL(pin_mask) * 2;
+    GPIOx->MODER &= ~(0b11 << mask_pos);
+    GPIOx->MODER |= (is_output ? 0b01 : 0b00) << mask_pos;
+}
+
+void Configure_GPIO(void) {
+    RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN | RCC_AHB1ENR_GPIOBEN | RCC_AHB1ENR_GPIOCEN | RCC_AHB1ENR_GPIOHEN;
+
+    gpio_mode(LED_GPIO_PORT, LED_GPIO_R, true);
+    gpio_mode(LED_GPIO_PORT, LED_GPIO_G, true);
+    gpio_mode(BTN_GPIO_PORT, BTN_GPIO, false);
+}
 
 void Configure_TIM(void) {
     __HAL_RCC_TIM5_CLK_ENABLE();
@@ -186,6 +189,7 @@ void config() {
 
     SystemClock_Config();
     Configure_GPIO();
+    Configure_Alt();
     Configure_TIM();
     Configure_I2C();
     UART_Init();

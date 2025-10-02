@@ -10,9 +10,13 @@ extern TIM_HandleTypeDef htim;
 extern I2C_HandleTypeDef hi2c;
 extern DMA_HandleTypeDef hi2c_dma_tx;
 
+void pin_write(GPIO_TypeDef *GPIOx, uint32_t pin_mask, bool value) {
+    GPIOx->BSRR = value ? pin_mask : (pin_mask << 16);
+}
+
 void leds(bool r, bool g) {
-    HAL_GPIO_WritePin(LED_GPIO_PORT, LED_GPIO_R, r);
-    HAL_GPIO_WritePin(LED_GPIO_PORT, LED_GPIO_G, g);
+    pin_write(LED_GPIO_PORT, LED_GPIO_R, r);
+    pin_write(LED_GPIO_PORT, LED_GPIO_G, g);
 }
 
 void buzzer(uint32_t freq) {
