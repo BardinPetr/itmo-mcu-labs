@@ -79,7 +79,7 @@ int8_t cmd_info(uint8_t argc, char *argv[]) {
            stimer_switch_default.period,
            default_red_time,
            btn_enabled + 1,
-           uartd.mode == UART_MODE_IRQ ? "INT" : "POLL");
+           uartd.mode == UART_MODE_INT ? "INT" : "POLL");
     return 0;
 }
 

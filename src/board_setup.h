@@ -60,27 +60,6 @@ void SysTick_Handler(void) {
     HAL_SYSTICK_IRQHandler();
 }
 
-void UART_Init(void) {
-    huart.Instance = BRD_UART;
-    huart.Init.BaudRate = 57600;
-    huart.Init.WordLength = UART_WORDLENGTH_8B;
-    huart.Init.StopBits = UART_STOPBITS_1;
-    huart.Init.Parity = UART_PARITY_NONE;
-    huart.Init.Mode = UART_MODE_TX_RX;
-    huart.Init.HwFlowCtl = UART_HWCONTROL_NONE;
-    huart.Init.OverSampling = UART_OVERSAMPLING_8;
-
-    BRD_UART_EN();
-    while (HAL_UART_Init(&huart) != HAL_OK);
-
-    HAL_NVIC_SetPriority(BRD_UART_IRQ, 0, 0);
-    HAL_NVIC_EnableIRQ(BRD_UART_IRQ);
-}
-
-void USART2_IRQHandler(void) {
-    HAL_UART_IRQHandler(&huart);
-}
-
 void Configure_Alt(void) {
     // USART2 (PA2/TX & PA2/RX)
     GPIO_InitTypeDef ginit = {0};
@@ -120,6 +99,26 @@ void Configure_GPIO(void) {
     gpio_mode(LED_GPIO_PORT, LED_GPIO_R, true);
     gpio_mode(LED_GPIO_PORT, LED_GPIO_G, true);
     gpio_mode(BTN_GPIO_PORT, BTN_GPIO, false);
+}
+
+void UART_Init(void) {
+    huart.Instance = BRD_UART;
+    huart.Init.BaudRate = 57600;
+    huart.Init.WordLength = UART_WORDLENGTH_8B;
+    huart.Init.StopBits = UART_STOPBITS_1;
+    huart.Init.Parity = UART_PARITY_NONE;
+    huart.Init.Mode = UART_MODE_TX_RX;
+    huart.Init.HwFlowCtl = UART_HWCONTROL_NONE;
+    huart.Init.OverSampling = UART_OVERSAMPLING_8;
+
+    BRD_UART_EN();
+    while (HAL_UART_Init(&huart) != HAL_OK);
+
+    HAL_NVIC_SetPriority(BRD_UART_IRQ, 0, 0);
+}
+
+void USART2_IRQHandler(void) {
+    HAL_UART_IRQHandler(&huart);
 }
 
 void Configure_TIM(void) {

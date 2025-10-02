@@ -1,5 +1,6 @@
 #include "uart.h"
 
+#include <board.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -34,12 +35,12 @@ void UART_init(UART_Driver *self, UART_HandleTypeDef *huart, UART_Mode mode, UAR
 // for irq
 
 static void schedule_rx(UART_Driver *self) {
-    if (self->mode == UART_MODE_POLLING) return;
+    if (self->mode == UART_MODE_POLL) return;
     HAL_UART_Receive_IT(self->huart, &self->tmp_buf[0], 1);
 }
 
 static void schedule_tx(UART_Driver *self) {
-    if (self->mode == UART_MODE_POLLING) return;
+    if (self->mode == UART_MODE_POLL) return;
     if (CB_empty(&self->tx_buf) || self->tx_busy) return;
     CB_pop(&self->tx_buf, &self->tmp_buf[1]);
     HAL_UART_Transmit_IT(self->huart, &self->tmp_buf[1], 1);
@@ -47,21 +48,24 @@ static void schedule_tx(UART_Driver *self) {
 }
 
 void UART_mode(UART_Driver *self, UART_Mode mode) {
+    printf("uart mode set to %s\n", mode == UART_MODE_POLL ? "POLLING" : "INTERRUPT");
     self->mode = mode;
-    printf("uart mode set to %s\n", mode == UART_MODE_POLLING ? "POLLING" : "INTERRUPT");
-    if (mode == UART_MODE_IRQ) {
-        self->tx_busy = 0;
+    self->tx_busy = 0;
+    if (mode == UART_MODE_INT) {
+        HAL_NVIC_EnableIRQ(BRD_UART_IRQ);
         schedule_rx(self);
         schedule_tx(self);
     } else {
-        // __HAL_UART_DISABLE_IT(self->huart, UART_IT_TC);
+        HAL_UART_AbortReceive_IT(self->huart);
+        HAL_UART_AbortTransmit_IT(self->huart);
+        HAL_NVIC_DisableIRQ(BRD_UART_IRQ);
     }
 }
 
 // pooling
 
 void UART_update(UART_Driver *self) {
-    if (self->mode == UART_MODE_POLLING) {
+    if (self->mode == UART_MODE_POLL) {
         uint8_t receivedByte;
         while (HAL_UART_Receive(self->huart, &receivedByte, 1, 10) == HAL_OK)
             CB_push(&self->rx_buf, receivedByte);
@@ -117,7 +121,7 @@ void UART_IRQHandler(UART_Driver *self) {
 void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart) {
     UART_Driver *drv = get_by_uart(huart);
     if (drv == NULL) return;
-    if (drv->mode == UART_MODE_POLLING) return;
+    if (drv->mode == UART_MODE_POLL) return;
     CB_push(&drv->rx_buf, drv->tmp_buf[0]);
     schedule_rx(drv);
 }
@@ -125,7 +129,7 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart) {
 void HAL_UART_TxCpltCallback(UART_HandleTypeDef *huart) {
     UART_Driver *drv = get_by_uart(huart);
     if (drv == NULL) return;
-    if (drv->mode == UART_MODE_POLLING) return;
+    if (drv->mode == UART_MODE_POLL) return;
     drv->tx_busy = 0;
     schedule_tx(drv);
 }

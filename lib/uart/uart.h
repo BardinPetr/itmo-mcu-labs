@@ -7,7 +7,7 @@
 #include "stm32f4xx_hal.h"
 #include <cbuffer.h>
 
-typedef enum { UART_MODE_POLLING, UART_MODE_IRQ } UART_Mode;
+typedef enum { UART_MODE_POLL, UART_MODE_INT } UART_Mode;
 
 typedef void (*UARTCallback)(uint32_t len);
 
