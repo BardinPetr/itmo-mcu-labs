@@ -11,10 +11,6 @@ void leds(bool r, bool g, bool y);
 
 void buzzer(uint32_t freq);
 
-HAL_StatusTypeDef pcf_write(uint8_t data);
-
-HAL_StatusTypeDef pcf_read(uint8_t *data);
-
 HAL_StatusTypeDef i2c_read(uint8_t addr, uint8_t *data, uint16_t size);
 
 HAL_StatusTypeDef i2c_write(uint8_t addr, uint8_t *data, uint16_t size);

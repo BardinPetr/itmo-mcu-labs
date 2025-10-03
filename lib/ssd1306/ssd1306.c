@@ -3,6 +3,7 @@
 #include <font.h>
 #include <io.h>
 #include <board.h>
+#include <extender.h>
 #include <math.h>
 #include <string.h>
 #include <stdlib.h>
@@ -42,6 +43,16 @@ static void screen_wait_dma(void) {
 /* DISPLAY CTRL FUNC */
 
 void screen_init() {
+#if BOARD == 1
+    pca_pin_mode(EXP_I2C_ADDRESS, ~0b1);
+    pca_write(EXP_I2C_ADDRESS, 1);
+    HAL_Delay(1);
+    pca_write(EXP_I2C_ADDRESS, 0);
+    HAL_Delay(1);
+    pca_write(EXP_I2C_ADDRESS, 1);
+    HAL_Delay(1);
+#endif
+
     s_cmd(0xAE); // Display OFF
     s_cmd(0x20); // Set Memory Addressing Mode
     s_cmd(0x00); // 00b = Horizontal Addressing Mode (Recommended for easiest updates)

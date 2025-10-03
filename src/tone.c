@@ -16,7 +16,7 @@ static SoftTimer stimer_note;
 
 static void set_freq() {
     uint32_t tone = TONES[octave_num][current_note];
-    printf("Playing note %s [%dHz] of octave %d for %ld ms\n",
+    printf("Playing note %s [%luHz] of octave %d for %lu ms\n",
            NOTE_NAMES[current_note], tone, octave_num + 1, stimer_note.period);
     buzzer(tone);
 }
@@ -143,11 +143,11 @@ void buzzer_display() {
     sprintf(str, "octave %d", octave_num + 1);
     screen_put_str(str, 1, F7);
     screen_cursor(0, 20);
-    sprintf(str, "time %d", stimer_note.period);
+    sprintf(str, "time %lu", stimer_note.period);
     screen_put_str(str, 1, F7);
     if (state != BS_IDLE) {
         screen_cursor(80, 15);
-        sprintf(str, "%d", TONES[octave_num][current_note]);
+        sprintf(str, "%lu", TONES[octave_num][current_note]);
         screen_put_str(str, 1, F11);
         screen_cursor(90, 32);
         screen_put_str("Hz", 1, F7);

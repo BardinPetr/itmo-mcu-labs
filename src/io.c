@@ -39,14 +39,6 @@ void buzzer(uint32_t freq) {
     htim.Instance->CCR1 = period / 2;
 }
 
-HAL_StatusTypeDef pcf_write(uint8_t data) {
-    return HAL_I2C_Master_Transmit(&hi2c, KB_I2C_ADDRESS, &data, 1, 100);
-}
-
-HAL_StatusTypeDef pcf_read(uint8_t *data) {
-    return HAL_I2C_Master_Receive(&hi2c, KB_I2C_ADDRESS, data, 1, 100);
-}
-
 HAL_StatusTypeDef i2c_write(uint8_t addr, uint8_t *data, uint16_t size) {
     return HAL_I2C_Master_Transmit(&hi2c, addr, data, size, 100);
 }

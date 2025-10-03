@@ -4,6 +4,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+void keyboard_init();
+
 void keyboard_update();
 
 bool kb_get(int id);

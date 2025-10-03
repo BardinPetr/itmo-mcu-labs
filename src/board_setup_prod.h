@@ -3,11 +3,7 @@
 
 #include <string.h>
 
-#include "stm32f4xx_ll_bus.h"
-#include "stm32f4xx_ll_gpio.h"
 #include "stm32f4xx_ll_rcc.h"
-#include "stm32f4xx_ll_system.h"
-#include "stm32f4xx_ll_utils.h"
 
 #include "board.h"
 #include "io.h"
@@ -32,13 +28,14 @@ void SystemClock_Config(void) {
 
     RCC_OscInitTypeDef osc = {0};
     osc.OscillatorType = RCC_OSCILLATORTYPE_HSE;
+    osc.HSEState = RCC_HSE_ON;
     osc.HSIState = RCC_HSI_OFF;
-    osc.HSICalibrationValue = RCC_HSICALIBRATION_DEFAULT;
     osc.PLL.PLLState = RCC_PLL_ON;
-    osc.PLL.PLLSource = RCC_PLLSOURCE_HSI;
+    osc.PLL.PLLSource = RCC_PLLSOURCE_HSE;
     osc.PLL.PLLM = 15;
-    osc.PLL.PLLN = 216;
+    osc.PLL.PLLN = 144;
     osc.PLL.PLLP = RCC_PLLP_DIV2;
+    osc.PLL.PLLQ = 4;
     if (HAL_RCC_OscConfig(&osc) != HAL_OK) Error_Handler();
 
     RCC_ClkInitTypeDef clk = {0};
@@ -50,10 +47,11 @@ void SystemClock_Config(void) {
     clk.AHBCLKDivider = RCC_SYSCLK_DIV1;
     clk.APB1CLKDivider = RCC_HCLK_DIV4;
     clk.APB2CLKDivider = RCC_HCLK_DIV2;
-    if (HAL_RCC_ClockConfig(&clk, FLASH_LATENCY_5) != HAL_OK)
+    if (HAL_RCC_ClockConfig(&clk, FLASH_LATENCY_3) != HAL_OK)
         Error_Handler();
 
     HAL_SYSTICK_Config(HAL_RCC_GetHCLKFreq() / 1000);
+    HAL_RCC_EnableCSS();
 }
 
 void SysTick_Handler(void) {
@@ -68,7 +66,8 @@ void gpio_mode(GPIO_TypeDef *GPIOx, uint32_t pin_mask, bool is_output) {
 }
 
 void Configure_GPIO(void) {
-    RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN | RCC_AHB1ENR_GPIOBEN | RCC_AHB1ENR_GPIOCEN | RCC_AHB1ENR_GPIODEN | RCC_AHB1ENR_GPIOHEN;
+    RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN | RCC_AHB1ENR_GPIOBEN | RCC_AHB1ENR_GPIOCEN | RCC_AHB1ENR_GPIODEN |
+            RCC_AHB1ENR_GPIOEEN | RCC_AHB1ENR_GPIOHEN;
 
     gpio_mode(LED_GPIO_PORT, LED_GPIO_R, true);
     gpio_mode(LED_GPIO_PORT, LED_GPIO_G, true);
@@ -77,7 +76,6 @@ void Configure_GPIO(void) {
 }
 
 void Configure_Alt(void) {
-    // USART6
     GPIO_InitTypeDef ginit = {0};
     ginit.Pin = GPIO_PIN_6 | GPIO_PIN_7;
     ginit.Mode = GPIO_MODE_AF_PP;
@@ -86,21 +84,20 @@ void Configure_Alt(void) {
     ginit.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
     HAL_GPIO_Init(GPIOC, &ginit);
 
-    // // TIM5 CH1 PA0 PWM
-    // ginit.Pin = GPIO_PIN_0;
-    // ginit.Mode = GPIO_MODE_AF_PP;
-    // ginit.Alternate = GPIO_AF2_TIM5;
-    // ginit.Pull = GPIO_NOPULL;
-    // ginit.Speed = GPIO_SPEED_FREQ_LOW;
-    // HAL_GPIO_Init(GPIOA, &ginit);
-    //
-    // // I2C1 PB8/SCL PB9/SDA
-    // ginit.Pin = GPIO_PIN_8 | GPIO_PIN_9;
-    // ginit.Mode = GPIO_MODE_AF_OD;
-    // ginit.Alternate = GPIO_AF4_I2C1;
-    // ginit.Pull = GPIO_NOPULL;
-    // ginit.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
-    // HAL_GPIO_Init(GPIOB, &ginit);
+    ginit.Pin = BZR_GPIO;
+    ginit.Mode = GPIO_MODE_AF_PP;
+    ginit.Alternate = BZR_AF;
+    ginit.Pull = GPIO_NOPULL;
+    ginit.Speed = GPIO_SPEED_FREQ_LOW;
+    HAL_GPIO_Init(BZR_GPIO_PORT, &ginit);
+
+    // I2C1 PB8/SCL PB9/SDA
+    ginit.Pin = GPIO_PIN_8 | GPIO_PIN_9;
+    ginit.Mode = GPIO_MODE_AF_OD;
+    ginit.Alternate = GPIO_AF4_I2C1;
+    ginit.Pull = GPIO_NOPULL;
+    ginit.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
+    HAL_GPIO_Init(GPIOB, &ginit);
 }
 
 void Configure_UART(void) {
@@ -125,9 +122,9 @@ void USART6_IRQHandler(void) {
 
 void Configure_TIM(void) {
     // pwm timer
-    __HAL_RCC_TIM5_CLK_ENABLE();
+    BZR_TIM_EN();
 
-    htim.Instance = TIM5;
+    htim.Instance = BZR_TIM;
     htim.Init.Prescaler = 0;
     htim.Init.CounterMode = TIM_COUNTERMODE_UP;
     htim.Init.Period = 0;
@@ -140,21 +137,25 @@ void Configure_TIM(void) {
     oc.Pulse = 0;
     oc.OCPolarity = TIM_OCPOLARITY_HIGH;
     oc.OCFastMode = TIM_OCFAST_DISABLE;
-    if (HAL_TIM_PWM_ConfigChannel(&htim, &oc, TIM_CHANNEL_1) != HAL_OK) Error_Handler();
+    if (HAL_TIM_PWM_ConfigChannel(&htim, &oc, BZR_TIM_CH) != HAL_OK) Error_Handler();
 
-    HAL_TIM_PWM_Start(&htim, TIM_CHANNEL_1);
+    HAL_TIM_PWM_Start(&htim, BZR_TIM_CH);
 
     // software int timer
     __HAL_RCC_TIM7_CLK_ENABLE();
 
+    uint32_t tim_clk_khz = HAL_RCC_GetPCLK1Freq() * 2 / 1000; // 60 kHz
     htim_sw.Instance = TIM7;
-    htim_sw.Init.Prescaler = 45000 - 1;
+    htim_sw.Init.Prescaler = tim_clk_khz; // tick each ms
     htim_sw.Init.CounterMode = TIM_COUNTERMODE_UP;
     htim_sw.Init.Period = 50;
-    htim_sw.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
-    htim_sw.Init.RepetitionCounter = 0;
     if (HAL_TIM_Base_Init(&htim_sw) != HAL_OK) Error_Handler();
     if (HAL_TIM_Base_Start_IT(&htim_sw) != HAL_OK) Error_Handler();
+
+    TIM_MasterConfigTypeDef htim7_mc = {0};
+    htim7_mc.MasterOutputTrigger = TIM_TRGO_UPDATE;
+    htim7_mc.MasterSlaveMode = TIM_MASTERSLAVEMODE_DISABLE;
+    if (HAL_TIMEx_MasterConfigSynchronization(&htim_sw, &htim7_mc) != HAL_OK) Error_Handler();
 
     HAL_NVIC_SetPriority(TIM7_IRQn, 0, 0);
     HAL_NVIC_EnableIRQ(TIM7_IRQn);
@@ -174,7 +175,7 @@ void Configure_I2C_DMA(void) {
     hi2c_dma_tx.Init.Channel = DMA_CHANNEL_1;
     hi2c_dma_tx.Init.Direction = DMA_MEMORY_TO_PERIPH;
     hi2c_dma_tx.Init.PeriphInc = DMA_PINC_DISABLE;
-    hi2c_dma_tx.Init.MemInc = DMA_MINC_ENABLE; // mem inc mode
+    hi2c_dma_tx.Init.MemInc = DMA_MINC_ENABLE;
     hi2c_dma_tx.Init.PeriphDataAlignment = DMA_PDATAALIGN_BYTE;
     hi2c_dma_tx.Init.MemDataAlignment = DMA_MDATAALIGN_BYTE;
     hi2c_dma_tx.Init.Mode = DMA_NORMAL;
@@ -205,6 +206,11 @@ void Configure_I2C(void) {
     hi2c.Init.GeneralCallMode = I2C_GENERALCALL_DISABLE;
     hi2c.Init.NoStretchMode = I2C_NOSTRETCH_DISABLE;
     if (HAL_I2C_Init(&hi2c) != HAL_OK) Error_Handler();
+
+    if (HAL_I2CEx_ConfigAnalogFilter(&hi2c, I2C_ANALOGFILTER_ENABLE) != HAL_OK) Error_Handler();
+    if (HAL_I2CEx_ConfigDigitalFilter(&hi2c, 0) != HAL_OK) Error_Handler();
+
+    HAL_RCC_EnableCSS();
     Configure_I2C_DMA();
 }
 
@@ -214,8 +220,8 @@ void config() {
     SystemClock_Config();
     Configure_GPIO();
     Configure_Alt();
-    // Configure_TIM();
-    // Configure_I2C();
+    Configure_TIM();
+    Configure_I2C();
     Configure_UART();
 }
 
