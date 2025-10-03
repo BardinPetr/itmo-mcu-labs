@@ -24,19 +24,22 @@ static bool sh_first_run = true;
 
 static void shell_exec(void);
 
+static int8_t cmd_help(uint8_t argc, char *argv[]);
+
 void shell_init(UART_Driver *uart) {
     sh_drv = uart;
     sh_write("\r\nShell ready.\r\n");
+    shell_register("help", "Display this help", cmd_help);
 }
 
-uint8_t shell_register(const char *prefix, uint8_t argc, ShellCmdHandler handler) {
+uint8_t shell_register(const char *prefix, const char *description, ShellCmdHandler handler) {
     if (sh_commands_cnt >= SHELL_MAX_COMMANDS || handler == NULL) return -1;
 
     ShellCommand *cmd = &sh_commands[sh_commands_cnt++];
     strcpy(cmd->prefix, prefix);
+    strcpy(cmd->description, description);
     cmd->prefix_len = strlen(cmd->prefix);
     cmd->handler = handler;
-    cmd->argc = argc;
     return 0;
 }
 
@@ -108,4 +111,12 @@ static void shell_exec(void) {
         }
     }
     err();
+}
+
+static int8_t cmd_help(uint8_t argc, char *argv[]) {
+    printf("\n\nAvailable commands:\n");
+    for (int i = 0; i < sh_commands_cnt; i++) {
+        printf(" - %-10s | %s\n", sh_commands[i].prefix, sh_commands[i].description);
+    }
+    return 0;
 }

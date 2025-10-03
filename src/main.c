@@ -162,8 +162,8 @@ int main(void) {
     // UART_init(&uartd, &huart, UART_MODE_INT, on_uart_data);
 
     shell_init(&uartd);
-    shell_register("sys", 1, cmd_sys);
-    shell_register("set i", 1, cmd_set_int);
+    shell_register("sys", "sys bzr/tl - toggle subsystem state", cmd_sys);
+    shell_register("set i", "set i on/off - toggle UART interrupts", cmd_set_int);
 
     Debounce_init(&btn_debounce, btn_handler, btn_get_ext, 50);
     Debounce_connect(&btn_debounce, BTN_INTERNAL_ID, BTN_GPIO_PORT, BTN_GPIO, true);

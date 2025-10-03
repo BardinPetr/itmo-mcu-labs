@@ -104,7 +104,7 @@ int8_t cmd_tone(uint8_t argc, char *argv[]) {
 
 void buzzer_init() {
     STimer_init(&stimer_note, 1000);
-    shell_register("t", 1, cmd_tone);
+    shell_register("t", "Buzzer subsystem control. See t? for help", cmd_tone);
 }
 
 void buzzer_update() {

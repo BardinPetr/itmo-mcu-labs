@@ -2,7 +2,7 @@
 #define UART_H
 
 #define MAX_UART_INSTANCES 8
-#define UART_BUFFER_SIZE 256
+#define UART_BUFFER_SIZE 1024
 
 #include "stm32f4xx_hal.h"
 #include <cbuffer.h>

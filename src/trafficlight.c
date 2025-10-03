@@ -122,7 +122,23 @@ err:
 
 int8_t cmd_set_period(uint8_t argc, char *argv[]) {
     if (argc != 1) {
-        printf("Usage: set timeout 100 -- set default red light time\n");
+        printf("Usage: set t def 100 -- set default light time in seconds\n");
+        return -1;
+    }
+
+    errno = 0;
+    ts_t new_period = strtol(argv[0], NULL, 10);
+    if (errno != 0 || new_period < 1 || new_period > 100) {
+        printf("Invalid period. Enter integer value in seconds (range: 1s-100s)\n");
+        return -2;
+    }
+    stimer_switch_default.period = new_period * 1000;
+    return 0;
+}
+
+int8_t cmd_set_rperiod(uint8_t argc, char *argv[]) {
+    if (argc != 1) {
+        printf("Usage: set t red 100 -- set default red light time in seconds\n");
         return -1;
     }
 
@@ -141,11 +157,12 @@ void trafficlight_init() {
     STimer_init(&stimer_switch_default, DEFAULT_PERIOD);
     default_red_time = DEFAULT_PERIOD * 4;
     STimer_init(&stimer_switch_red, default_red_time);
-    STimer_init(&stimer_blink_green, 100) ;
+    STimer_init(&stimer_blink_green, 100);
 
-    shell_register("?", 0, cmd_info);
-    shell_register("set mode", 1, cmd_set_btn_mode);
-    shell_register("set timeout", 1, cmd_set_period);
+    shell_register("?", "Get trafficlight current state", cmd_info);
+    shell_register("set mode", "set mode 1/2 - enable trafficlight button", cmd_set_btn_mode);
+    shell_register("set t red", "set t red 1 - set trafficlight RED default time", cmd_set_rperiod);
+    shell_register("set t def", "set t def 1 - set trafficlight default time", cmd_set_period);
 }
 
 void trafficlight_enable(bool state) {
@@ -155,7 +172,10 @@ void trafficlight_enable(bool state) {
 }
 
 void tl_handle_button(void) {
-    if (!btn_enabled || next_short) return;
+    if (!btn_enabled ||
+        next_short ||
+        sys_state == ST_RED && (millis() - stimer_switch_red.last_ts) < stimer_switch_red.period / 4)
+        return;
     next_short = 1;
     stimer_switch_red.period = stimer_switch_red.period / 4;
     printf("\nNext red time would be %lu instead of %lu\n", stimer_switch_red.period, default_red_time);
