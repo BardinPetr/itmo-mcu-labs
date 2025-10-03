@@ -148,7 +148,7 @@ void Configure_TIM(void) {
     htim_sw.Instance = TIM7;
     htim_sw.Init.Prescaler = tim_clk_khz; // tick each ms
     htim_sw.Init.CounterMode = TIM_COUNTERMODE_UP;
-    htim_sw.Init.Period = 50;
+    htim_sw.Init.Period = 50; // ms
     if (HAL_TIM_Base_Init(&htim_sw) != HAL_OK) Error_Handler();
     if (HAL_TIM_Base_Start_IT(&htim_sw) != HAL_OK) Error_Handler();
 

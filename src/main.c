@@ -30,7 +30,7 @@ UART_Driver uartd;
 
 bool btn_debug = 0;
 bool sys_tl = 0;
-bool sys_bzr = 1;
+bool sys_bzr = 0;
 bool sys_time = 0;
 
 bool need_kb() {
@@ -127,11 +127,6 @@ uint8_t i2c_sch_dev = 0;
 uint8_t i2c_sch_busy = 0;
 
 void schedule_tick() {
-    if (i2c_sch_dev == 0) {
-        // if (need_kb() != 0) keyboard_update();
-        i2c_sch_dev = 1;
-        return;
-    }
     if (i2c_sch_dev == 1) {
         if (i2c_sch_busy) {
             if (screen_i2c_free()) {
@@ -147,6 +142,18 @@ void schedule_tick() {
     }
 }
 
+void schedule_kb() {
+    if (i2c_sch_dev != 0) return;
+    if (need_kb() != 0)
+        keyboard_update();
+    i2c_sch_dev = 1;
+}
+
+void schedule_draw() {
+    if (STimer_update(&st_screen_timer) == 0)
+        draw_screen();
+}
+
 int main(void) {
     config();
 
@@ -160,7 +167,7 @@ int main(void) {
 
     Debounce_init(&btn_debounce, btn_handler, btn_get_ext, 50);
     Debounce_connect(&btn_debounce, BTN_INTERNAL_ID, BTN_GPIO_PORT, BTN_GPIO, true);
-    // for (int i = 0; i < 12; i++) Debounce_connect_ext(&btn_debounce, i);
+    for (int i = 0; i < 12; i++) Debounce_connect_ext(&btn_debounce, i);
 
     STimer_init(&st_screen_timer, 200);
     screen_init();
@@ -175,11 +182,9 @@ int main(void) {
         Debounce_analyze(&btn_debounce);
         UART_update(&uartd);
         shell_update();
-
-        if (STimer_update(&st_screen_timer) == 0)
-            draw_screen();
-
+        schedule_kb();
         buzzer_update();
         trafficlight_update();
+        schedule_draw();
     }
 }
