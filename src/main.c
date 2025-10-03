@@ -30,7 +30,7 @@ UART_Driver uartd;
 
 bool btn_debug = 0;
 bool sys_tl = 0;
-bool sys_bzr = 0;
+bool sys_bzr = 1;
 bool sys_time = 0;
 
 bool need_kb() {

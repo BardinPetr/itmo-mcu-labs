@@ -32,8 +32,9 @@ void buzzer(uint32_t freq) {
         return;
     }
 
-    uint32_t APB1_freq = 2 * HAL_RCC_GetPCLK1Freq();
-    uint32_t period = APB1_freq / freq;
+    uint32_t timer_freq = 2 * HAL_RCC_GetPCLK1Freq();
+    if (htim.Init.Prescaler != 0) timer_freq = timer_freq / htim.Init.Prescaler;
+    uint32_t period = timer_freq / freq;
     htim.Instance->CNT = 0;
     htim.Instance->ARR = period;
     htim.Instance->CCR1 = period / 2;

@@ -47,11 +47,11 @@
 #define BTN_GPIO_PORT       GPIOC
 #define BTN_GPIO            GPIO_PIN_15
 
-#define BZR_GPIO            GPIO_PIN_9
-#define BZR_GPIO_PORT       GPIOE
-#define BZR_AF              GPIO_AF1_TIM1
-#define BZR_TIM             TIM1
-#define BZR_TIM_EN          __HAL_RCC_TIM1_CLK_ENABLE
+#define BZR_GPIO            GPIO_PIN_5
+#define BZR_GPIO_PORT       GPIOA
+#define BZR_AF              GPIO_AF1_TIM2
+#define BZR_TIM             TIM2
+#define BZR_TIM_EN          __HAL_RCC_TIM2_CLK_ENABLE
 #define BZR_TIM_CH          TIM_CHANNEL_1
 
 #define EXP_I2C_ADDRESS     0xE0

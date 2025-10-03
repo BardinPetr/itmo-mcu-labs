@@ -76,21 +76,22 @@ int8_t cmd_tone(uint8_t argc, char *argv[]) {
     }
     if (argc == 1) {
         char cmd = argv[0][0];
+        if (argv[0][1] == 0) {
+            if (cmd >= '1' && cmd <= '7')
+                return buzzer_play_one(cmd - '1');
 
-        if (cmd >= '1' && cmd <= '7')
-            return buzzer_play_one(cmd - '1');
-
-        switch (cmd) {
-            case '+':
-                return buzzer_ch_octave(1);
-            case '-':
-                return buzzer_ch_octave(0);
-            case 'A':
-                return buzzer_ch_time(1);
-            case 'a':
-                return buzzer_ch_time(0);
-            default:
-                break;
+            switch (cmd) {
+                case '+':
+                    return buzzer_ch_octave(1);
+                case '-':
+                    return buzzer_ch_octave(0);
+                case 'A':
+                    return buzzer_ch_time(1);
+                case 'a':
+                    return buzzer_ch_time(0);
+                default:
+                    break;
+            }
         }
     }
 
@@ -105,6 +106,14 @@ int8_t cmd_tone(uint8_t argc, char *argv[]) {
 void buzzer_init() {
     STimer_init(&stimer_note, 1000);
     shell_register("t", "Buzzer subsystem control. See t? for help", cmd_tone);
+
+    for (int i = 0; i < 9; i++) {
+        for (int j = 0; j < 7; j++) {
+            buzzer(TONES[i][j]);
+            HAL_Delay(25);
+        }
+    }
+    buzzer(0);
 }
 
 void buzzer_update() {
@@ -151,9 +160,9 @@ void buzzer_display() {
         screen_put_str(str, 1, F11);
         screen_cursor(90, 32);
         screen_put_str("Hz", 1, F7);
-        for (int i = 0; i < 7; i++)
-            screen_rect(5 + i * 10, 40, 10, 20, 1, i == current_note);
     }
+    for (int i = 0; i < 7; i++)
+        screen_rect(5 + i * 10, 40, 10, 20, 1, i == current_note && state != BS_IDLE);
 }
 
 void buzzer_handle_keyboard(uint8_t id) {

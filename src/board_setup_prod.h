@@ -121,9 +121,10 @@ void USART6_IRQHandler(void) {
 }
 
 void Configure_TIM(void) {
+    uint32_t tim_apb1_clk_khz = HAL_RCC_GetPCLK1Freq() * 2 / 1000;
+
     // pwm timer
     BZR_TIM_EN();
-
     htim.Instance = BZR_TIM;
     htim.Init.Prescaler = 0;
     htim.Init.CounterMode = TIM_COUNTERMODE_UP;
@@ -143,10 +144,8 @@ void Configure_TIM(void) {
 
     // software int timer
     __HAL_RCC_TIM7_CLK_ENABLE();
-
-    uint32_t tim_clk_khz = HAL_RCC_GetPCLK1Freq() * 2 / 1000; // 60 kHz
     htim_sw.Instance = TIM7;
-    htim_sw.Init.Prescaler = tim_clk_khz; // tick each ms
+    htim_sw.Init.Prescaler = tim_apb1_clk_khz; // tick each ms
     htim_sw.Init.CounterMode = TIM_COUNTERMODE_UP;
     htim_sw.Init.Period = 50; // ms
     if (HAL_TIM_Base_Init(&htim_sw) != HAL_OK) Error_Handler();
