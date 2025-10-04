@@ -1,8 +1,8 @@
 #ifndef BOARD_H
 #define BOARD_H
 
-// #define BOARD 0 // DEV
-#define BOARD 1 // PROD
+#define BOARD 0 // DEV
+// #define BOARD 1 // PROD
 
 
 /* FIXED CONSTANTS */

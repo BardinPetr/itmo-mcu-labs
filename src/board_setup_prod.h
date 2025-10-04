@@ -209,7 +209,6 @@ void Configure_I2C(void) {
     if (HAL_I2CEx_ConfigAnalogFilter(&hi2c, I2C_ANALOGFILTER_ENABLE) != HAL_OK) Error_Handler();
     if (HAL_I2CEx_ConfigDigitalFilter(&hi2c, 0) != HAL_OK) Error_Handler();
 
-    HAL_RCC_EnableCSS();
     Configure_I2C_DMA();
 }
 

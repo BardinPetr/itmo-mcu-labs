@@ -123,30 +123,41 @@ void on_uart_data(uint32_t cnt) {
 }
 */
 
-uint8_t i2c_sch_dev = 0;
-uint8_t i2c_sch_busy = 0;
+typedef enum {
+    SI_IDLE, SI_KB, SI_KB_WAIT, SI_OLED, SI_OLED_WAIT
+} I2CScheduleState;
+
+I2CScheduleState i2c_state = SI_IDLE;
 
 void schedule_tick() {
-    if (i2c_sch_dev == 1) {
-        if (i2c_sch_busy) {
-            if (screen_i2c_free()) {
-                i2c_sch_busy = 0;
-                i2c_sch_dev = 0;
-            }
-        } else {
-            last_screen_fps = 1000 / (millis() - last_screen);
-            last_screen = millis();
-            screen_update();
-            i2c_sch_busy = 1;
-        }
+    switch (i2c_state) {
+        case SI_IDLE:
+            i2c_state = SI_KB;
+            break;
+        case SI_KB_WAIT:
+            i2c_state = SI_OLED;
+            break;
+        case SI_OLED_WAIT:
+            if (screen_i2c_free()) i2c_state = SI_IDLE;
+            break;
+        default: break;
     }
 }
 
-void schedule_kb() {
-    if (i2c_sch_dev != 0) return;
-    if (need_kb() != 0)
-        keyboard_update();
-    i2c_sch_dev = 1;
+void i2c_update() {
+    switch (i2c_state) {
+        case SI_KB:
+            if (need_kb()) keyboard_update();
+            i2c_state = SI_KB_WAIT;
+            break;
+        case SI_OLED:
+            screen_update();
+            i2c_state = SI_OLED_WAIT;
+            last_screen_fps = 1000 / (millis() - last_screen);
+            last_screen = millis();
+            break;
+        default: break;
+    }
 }
 
 void schedule_draw() {
@@ -182,7 +193,7 @@ int main(void) {
         Debounce_analyze(&btn_debounce);
         UART_update(&uartd);
         shell_update();
-        schedule_kb();
+        i2c_update();
         buzzer_update();
         trafficlight_update();
         schedule_draw();

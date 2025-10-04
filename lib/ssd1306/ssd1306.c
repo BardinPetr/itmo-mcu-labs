@@ -8,8 +8,11 @@
 #include <string.h>
 #include <stdlib.h>
 
-uint8_t buff_draw[SSD1306_SIZE];
-uint8_t buff_display[SSD1306_SIZE + 1];
+static uint8_t buffer_0[SSD1306_SIZE + 1];
+static uint8_t buffer_1[SSD1306_SIZE + 1];
+static uint8_t *buffers[2] = {buffer_0, buffer_1};
+static uint8_t *buffers_draw[2] = {&buffer_0[1], &buffer_1[1]};
+static bool draw_buffer_id = 0;
 
 static FontDef *fonts[] = {
     [F7] = &Font_7x10,
@@ -20,9 +23,9 @@ static FontDef *fonts[] = {
 uint8_t txt_pos_x = 0;
 uint8_t txt_pos_y = 0;
 
-bool frame_ready = false;
-
 volatile uint8_t s_dma_complete = 1;
+bool s_frame_ready = false;
+
 extern I2C_HandleTypeDef hi2c;
 
 static void s_cmd(uint8_t cmd) {
@@ -82,16 +85,17 @@ void screen_init() {
     s_cmd(0x14); // Enable charge pump
     s_cmd(0xAF); // Display ON
 
-    memset(buff_draw, 0, SSD1306_SIZE);
-    memset(buff_display, 0, sizeof(buff_display));
-    buff_display[0] = 0x40;
+    for (int i = 0; i < 2; i++) {
+        memset(buffers[i], 0, SSD1306_SIZE + 1);
+        buffers[i][0] = 0x40;
+    }
 
     screen_update();
     screen_wait_dma();
 }
 
 void screen_fill(bool color) {
-    memset(buff_draw, color ? 0xFF : 0x00, sizeof(buff_draw));
+    memset(buffers_draw[draw_buffer_id], color ? 0xFF : 0x00, SSD1306_SIZE);
 }
 
 bool screen_i2c_free() {
@@ -99,7 +103,7 @@ bool screen_i2c_free() {
 }
 
 void screen_update(void) {
-    if (!s_dma_complete) return;
+    if (!s_dma_complete || !s_frame_ready) return;
     s_cmd(0x21); // Command to set Column Address Range
     s_cmd(0x00); // Start Column Address (COM0)
     s_cmd(0x7F); // End Column Address (COM127)
@@ -107,14 +111,15 @@ void screen_update(void) {
     s_cmd(0x00); // Start Page Address (Page 0)
     s_cmd(0x07); // End Page Address (Page 7)
 
-    memcpy(&buff_display[1], buff_draw, SSD1306_SIZE);
+    s_frame_ready = 0;
     s_dma_complete = 0;
-    i2c_write_dma(SSD1306_I2C_ADDR, buff_display, sizeof(buff_display));
+    i2c_write_dma(SSD1306_I2C_ADDR, buffers[draw_buffer_id], SSD1306_SIZE + 1);
+    draw_buffer_id = draw_buffer_id == 0 ? 1 : 0;
 }
 
 void screen_put(uint8_t x, uint8_t y, bool color) {
     if (x >= SSD1306_WIDTH || y >= SSD1306_HEIGHT) return;
-    uint8_t *p = &buff_draw[x + (y / 8) * SSD1306_WIDTH];
+    uint8_t *p = &buffers_draw[draw_buffer_id][x + (y / 8) * SSD1306_WIDTH];
     uint8_t bit = (1 << (y % 8));
     if (color != 0)
         *p |= bit;
@@ -204,10 +209,10 @@ void screen_cursor(uint8_t x, uint8_t y) {
 }
 
 void screen_draw_begin(void) {
-    frame_ready = false;
+    s_frame_ready = false;
     screen_fill(0);
 }
 
 void screen_draw_end(void) {
-    frame_ready = true;
+    s_frame_ready = true;
 }
