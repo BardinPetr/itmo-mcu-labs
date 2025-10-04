@@ -161,8 +161,12 @@ void buzzer_display() {
         screen_cursor(90, 32);
         screen_put_str("Hz", 1, F7);
     }
-    for (int i = 0; i < 7; i++)
-        screen_rect(5 + i * 10, 40, 10, 20, 1, i == current_note && state != BS_IDLE);
+    for (int i = 0; i < 7; i++) {
+        if (i == current_note && state != BS_IDLE)
+            screen_rect(5 + i * 10, 40, 10, 20 * (millis() - stimer_note.last_ts) / stimer_note.period, 1, 1);
+        else
+            screen_rect(5 + i * 10, 40, 10, 20, 1, 0);
+    }
 }
 
 void buzzer_handle_keyboard(uint8_t id) {

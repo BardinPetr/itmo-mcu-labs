@@ -38,11 +38,6 @@ void HAL_I2C_MasterTxCpltCallback(I2C_HandleTypeDef *dev) {
         s_dma_complete = 1;
 }
 
-static void screen_wait_dma(void) {
-    uint32_t timeout = HAL_GetTick() + 10000;
-    while (!s_dma_complete && HAL_GetTick() < timeout);
-}
-
 /* DISPLAY CTRL FUNC */
 
 void screen_init() {
@@ -56,34 +51,22 @@ void screen_init() {
     HAL_Delay(1);
 #endif
 
-    s_cmd(0xAE); // Display OFF
-    s_cmd(0x20); // Set Memory Addressing Mode
-    s_cmd(0x00); // 00b = Horizontal Addressing Mode (Recommended for easiest updates)
-    s_cmd(0xB0); // Set Start Page Address (not strictly needed for Horizontal addressing but common)
-    s_cmd(0xC8); // Set COM Output Scan Direction (remap) - For vertical flip display
-    s_cmd(0x00); // Set Low Column Address
-    s_cmd(0x10); // Set High Column Address
-    s_cmd(0x40); // Set Start Line Address
-    s_cmd(0x81); // Set Contrast Control
-    s_cmd(0xFF); // Max contrast
-    s_cmd(0xA1); // Set Segment Re-map (COL0 mapped to SEG0)
-    s_cmd(0xA6); // Normal display (0xA7 for inverse)
-    s_cmd(0xA8); // Set Multiplex Ratio
-    s_cmd(0x3F); // 64 MUX (for 128x64 display)
-    s_cmd(0xA4); // Output RAM to Display (0xA5 for Ignore RAM)
-    s_cmd(0xD3); // Set Display Offset
-    s_cmd(0x00); // No offset
-    s_cmd(0xD5); // Set Display Clock Divide Ratio / Oscillator Frequency
-    s_cmd(0xF0); // Default D=0, F=8
-    s_cmd(0xD9); // Set Pre-charge Period
-    s_cmd(0x22); // Default
-    s_cmd(0xDA); // Set COM Pins Hardware Configuration
-    s_cmd(0x12); // For 128x64 display (alt COM pin config)
-    s_cmd(0xDB); // Set VCOMH Deselect Level
-    s_cmd(0x20); // 0.77 * VCC (Default)
-    s_cmd(0x8D); // Charge Pump Setting
-    s_cmd(0x14); // Enable charge pump
-    s_cmd(0xAF); // Display ON
+    s_cmd(0xAE); // OFF
+
+    s_cmd(0xA8), s_cmd(0x3F); // 64 MUX
+    s_cmd(0xD3), s_cmd(0x00); // no offset
+    s_cmd(0x40); // start line 0
+    s_cmd(0xA1); // COL0 map to SEG0
+    s_cmd(0xC8); // default output direction
+    s_cmd(0xDA), s_cmd(0x12); // COM pin config for display
+    s_cmd(0x81), s_cmd(0xFF); // contrast
+    s_cmd(0xA4); // output RAM enable
+    s_cmd(0xA6); // not inverse
+    s_cmd(0xD5), s_cmd(0xF0); // Divide Ratio 0, oscillator freq 8
+    s_cmd(0x8D), s_cmd(0x14); // charge pump enable
+    s_cmd(0x20), s_cmd(0x00); // horizontal addressing mode
+
+    s_cmd(0xAF); // ON
 
     for (int i = 0; i < 2; i++) {
         memset(buffers[i], 0, SSD1306_SIZE + 1);
@@ -91,7 +74,7 @@ void screen_init() {
     }
 
     screen_update();
-    screen_wait_dma();
+    while (!s_dma_complete);
 }
 
 void screen_fill(bool color) {
@@ -104,12 +87,8 @@ bool screen_i2c_free() {
 
 void screen_update(void) {
     if (!s_dma_complete || !s_frame_ready) return;
-    s_cmd(0x21); // Command to set Column Address Range
-    s_cmd(0x00); // Start Column Address (COM0)
-    s_cmd(0x7F); // End Column Address (COM127)
-    s_cmd(0x22); // Command to set Page Address Range
-    s_cmd(0x00); // Start Page Address (Page 0)
-    s_cmd(0x07); // End Page Address (Page 7)
+    s_cmd(0x21), s_cmd(0x0), s_cmd(0x7f); // col range 0 to 127
+    s_cmd(0x22), s_cmd(0x0), s_cmd(0x07); // page range from 0 to 7
 
     s_frame_ready = 0;
     s_dma_complete = 0;
