@@ -36,7 +36,7 @@ void buzzer(uint32_t freq) {
     if (htim.Init.Prescaler != 0) timer_freq = timer_freq / htim.Init.Prescaler;
     uint32_t period = timer_freq / freq;
     htim.Instance->CNT = 0;
-    htim.Instance->ARR = period;
+    htim.Instance->ARR = period - 1;
     htim.Instance->CCR1 = period / 2;
 }
 

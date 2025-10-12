@@ -49,7 +49,7 @@ int8_t buzzer_play_all() {
 int8_t buzzer_ch_octave(bool is_add) {
     if (assert_off() != 0) return -1;
     uint8_t new_oct = octave_num + (is_add == 0 ? -1 : 1);
-    if (new_oct > 6 || new_oct < 0) {
+    if (new_oct > 8 || new_oct < 0) {
         printf("Error: Octave out of range 1-7\n");
         return -1;
     }

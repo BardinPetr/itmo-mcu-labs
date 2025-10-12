@@ -1,8 +1,8 @@
 #ifndef BOARD_H
 #define BOARD_H
 
-#define BOARD 0 // DEV
-// #define BOARD 1 // PROD
+// #define BOARD 0 // DEV
+#define BOARD 1 // PROD
 
 
 /* FIXED CONSTANTS */
@@ -32,7 +32,7 @@
 #define BZR_AF              GPIO_AF2_TIM5
 #define BZR_TIM             TIM5
 #define BZR_TIM_CH          TIM_CHANNEL_1
-
+#define BZR_TIM_EN          __HAL_RCC_TIM5_CLK_ENABLE
 #endif
 
 
